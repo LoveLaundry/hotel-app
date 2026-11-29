@@ -13,6 +13,8 @@ interface Invoice {
   id: string
   manual_bill_number: string | null
   quotation_title: string | null
+  quotation_id?: string | null
+  hotel_id?: string | null
   created_at: string
   grand_total: number
   paid_amount: number
@@ -33,6 +35,8 @@ interface InvoiceDetail extends Invoice {
   taxes: number
   additional_charges: number
   notes: string | null
+  quotation_id?: string | null
+  hotel_id?: string | null
 }
 
 function DetailRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -57,6 +61,7 @@ function InvoiceDetailBody({ id }: { id: string }) {
             <div><span>Balance</span><strong>{formatMoney(data.balance)}</strong></div>
           </div>
           <div className="fp-detail-rows">
+            {data.quotation_id ? <DetailRow label="Contract" value={data.quotation_id} /> : null}
             <DetailRow label="Subtotal" value={formatMoney(data.total_amount ?? data.grand_total)} />
             <DetailRow label="Discounts" value={formatMoney(-(data.discounts ?? 0))} />
             <DetailRow label="Transport" value={formatMoney(data.transport_fee ?? 0)} />
@@ -117,7 +122,7 @@ export function InvoicesPage() {
         getRowId={(row) => row.id}
         getStatus={(row) => row.payment_status}
         getDate={(row) => row.created_at}
-        searchText={(row) => [row.manual_bill_number, row.quotation_title, row.payment_status, row.balance]}
+        searchText={(row) => [row.manual_bill_number, row.quotation_title, row.quotation_id, row.payment_status, row.balance]}
         detailTitle={(row) => `Invoice ${row.manual_bill_number || row.id.slice(-6)}`}
         renderDetail={(row) => <InvoiceDetailBody id={row.id} />}
         columns={[
@@ -128,6 +133,14 @@ export function InvoicesPage() {
             render: (row) => <TruncatedText value={row.manual_bill_number || row.quotation_title || row.id.slice(-6)} max={24} />,
             exportValue: (row) => row.manual_bill_number || row.quotation_title || row.id,
             sortValue: (row) => row.manual_bill_number || row.quotation_title || row.id,
+          },
+          {
+            key: 'contract',
+            label: 'Contract',
+            optional: true,
+            render: (row) => <TruncatedText value={row.quotation_id ? row.quotation_id.slice(-8) : '—'} max={12} />,
+            exportValue: (row) => row.quotation_id,
+            sortValue: (row) => row.quotation_id,
           },
           {
             key: 'date',

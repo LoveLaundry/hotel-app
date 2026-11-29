@@ -14,6 +14,8 @@ interface GatePass {
   receiving_date: string
   received_by: string
   status: string
+  quotation_id?: string | null
+  hotel_id?: string | null
   items: unknown[]
 }
 
@@ -58,7 +60,7 @@ export function GatePassesPage() {
         getRowId={(row) => row.id}
         getStatus={(row) => row.status}
         getDate={(row) => row.receiving_date}
-        searchText={(row) => [row.gate_pass_number, row.received_by, row.status]}
+        searchText={(row) => [row.gate_pass_number, row.received_by, row.status, row.quotation_id]}
         detailTitle={(row) => `Gate pass ${row.gate_pass_number}`}
         renderDetail={(row) => {
           const totals = aggregateNestedItems(row)
@@ -67,6 +69,9 @@ export function GatePassesPage() {
               <div><span>Pass number</span><strong>{row.gate_pass_number}</strong></div>
               <div><span>Received</span><strong>{formatDate(row.receiving_date)}</strong></div>
               <div><span>Collected by</span><strong>{row.received_by || '—'}</strong></div>
+              {row.quotation_id ? (
+                <div><span>Contract</span><strong>{row.quotation_id.slice(-8)}</strong></div>
+              ) : null}
               <div><span>Status</span><StatusChip status={row.status} /></div>
               <div><span>Pieces</span><strong>{formatNumber(totals.pieces)}</strong></div>
               <div><span>Line items</span><strong>{formatNumber(totals.lines)}</strong></div>
