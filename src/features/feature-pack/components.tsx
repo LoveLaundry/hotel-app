@@ -254,15 +254,15 @@ export function ErrorSummary({
   const entries = Object.entries(errors).filter(([, message]) => Boolean(message))
   if (entries.length === 0) return null
   return (
-    <div className="fp-error-summary" role="alert" tabIndex={-1}>
+    <div className="fp-error-summary" role="alert" aria-live="assertive" aria-atomic="true" tabIndex={-1}>
       <p className="fp-error-summary__header">
         <CircleAlert size={15} aria-hidden="true" />
-        <span className="fp-error-summary__label">Error summary</span>
+        <span className="fp-error-summary__label">ERROR SUMMARY</span>
       </p>
       <strong className="fp-error-summary__title">{title}</strong>
-      <ul>
+      <ul className="fp-error-summary__list">
         {entries.map(([field, message]) => (
-          <li key={field}>
+          <li className="fp-error-summary__item" key={field}>
             <a href={`#${anchorPrefix}${field}`}>{message}</a>
           </li>
         ))}
