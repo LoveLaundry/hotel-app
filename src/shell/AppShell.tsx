@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
   Building2,
   FileText,
+  HelpCircle,
   Info,
   LayoutDashboard,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   Shirt,
+  Sparkles,
   Ticket,
   Truck,
   UserRound,
   WashingMachine,
 } from 'lucide-react'
 import { appConfig } from '../config/app'
+import { Notice } from '../ui/kit'
 import { useAuth } from '../auth/AuthContext'
 import { ThemeSwitcher } from '../ll-theme'
 import { useFeatures } from '../features/feature-pack/context'
@@ -23,11 +27,12 @@ import {
   Drawer,
   LastSignInInfo,
   MenuButton,
+  NotificationBell,
   ScopeBadge,
   TruncatedText,
 } from '../features/feature-pack/components'
 import { useLocalStorageState, useScrolled } from '../features/feature-pack/hooks'
-import { friendlyRole, normalizeAssociation, STORAGE_KEYS } from '../features/feature-pack/utils'
+import { associationStatusLabel, friendlyRole, normalizeAssociation, STORAGE_KEYS } from '../features/feature-pack/utils'
 import clsx from 'clsx'
 
 const NAV_ICONS: Record<string, LucideIcon> = {
@@ -42,9 +47,64 @@ function isCurrent(pathname: string, path: string): boolean {
   return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
 }
 
+function currentPageLabel(pathname: string): string {
+  const navMatch = appConfig.nav.find((item) => isCurrent(pathname, item.path))
+  if (navMatch) return navMatch.label
+  if (isCurrent(pathname, '/features')) return 'Feature guide'
+  if (isCurrent(pathname, '/about')) return 'About this portal'
+  return 'Page not found'
+}
+
+type NavVariant = 'sidebar' | 'mobile' | 'drawer'
+
+function NavList({
+  pathname,
+  variant,
+  collapsed = false,
+  onNavigate,
+}: {
+  pathname: string
+  variant: NavVariant
+  collapsed?: boolean
+  onNavigate?: () => void
+}) {
+  const linkClass =
+    variant === 'mobile' ? 'mobile-nav-link' : 'sidebar-link'
+  return (
+    <nav
+      className={variant === 'mobile' ? 'mobile-nav' : variant === 'drawer' ? 'fp-drawer-nav' : 'sidebar-nav'}
+      aria-label={variant === 'mobile' ? 'Quick navigation' : variant === 'drawer' ? 'Mobile navigation' : 'Main navigation'}
+    >
+      {appConfig.nav.map((item) => {
+        const Icon = NAV_ICONS[item.path] ?? LayoutDashboard
+        return (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            end={item.path === '/'}
+            className={({ isActive }) => clsx(linkClass, isActive && 'is-active')}
+            aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
+            title={collapsed ? item.label : undefined}
+            onClick={onNavigate}
+          >
+            <Icon aria-hidden="true" />
+            {variant === 'sidebar' && collapsed ? (
+              <span className="sr-only">{item.label}</span>
+            ) : variant === 'sidebar' ? (
+              <TruncatedText value={item.label} max={22} />
+            ) : (
+              item.label
+            )}
+          </NavLink>
+        )
+      })}
+    </nav>
+  )
+}
+
 export function AppShell() {
-  const { user, laundries, currentLaundry, switchLaundry } = useAuth()
-  const { requestConfirm, clearPortalState, notify } = useFeatures()
+  const { user, laundries, associationsError, reloadAssociations, currentLaundry, switchLaundry } = useAuth()
+  const { requestConfirm, clearPortalState, notify, setPaletteOpen, setShortcutsOpen, setFeaturesOpen } = useFeatures()
   const location = useLocation()
   const scrolled = useScrolled()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -54,7 +114,7 @@ export function AppShell() {
   const scope = user?.clientName ?? user?.laundry
   const canSwitch = laundries.length > 1
   const choices = laundries.map(normalizeAssociation)
-  const navItems = appConfig.nav
+  const pageLabel = currentPageLabel(location.pathname)
 
   // A route change always dismisses the mobile drawer, even for back/forward.
   useEffect(() => {
@@ -105,27 +165,18 @@ export function AppShell() {
         </div>
 
         <p className="sidebar-section">{collapsed ? <span className="sr-only">Workspace</span> : 'Workspace'}</p>
-        <nav className="sidebar-nav" aria-label="Main navigation">
-          {navItems.map((item) => {
-            const Icon = NAV_ICONS[item.path] ?? LayoutDashboard
-            const current = isCurrent(location.pathname, item.path)
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.path === '/'}
-                className={({ isActive }) => clsx('sidebar-link', isActive && 'is-active')}
-                aria-current={current ? 'page' : undefined}
-                title={collapsed ? item.label : undefined}
-              >
-                <Icon aria-hidden="true" />
-                {collapsed ? <span className="sr-only">{item.label}</span> : <TruncatedText value={item.label} max={22} />}
-              </NavLink>
-            )
-          })}
-        </nav>
+        <NavList pathname={location.pathname} variant="sidebar" collapsed={collapsed} />
 
         <div className="sidebar-bottom">
+          <button
+            type="button"
+            className="sidebar-link"
+            onClick={() => setFeaturesOpen(true)}
+            title={collapsed ? 'Feature guide' : undefined}
+          >
+            <Sparkles aria-hidden="true" />
+            {collapsed ? <span className="sr-only">Feature guide</span> : 'Feature guide'}
+          </button>
           <NavLink
             to="/about"
             className={({ isActive }) => clsx('sidebar-link', isActive && 'is-active')}
@@ -146,12 +197,45 @@ export function AppShell() {
         <header className="app-topbar">
           <div className="topbar-main">
             <div className="topbar-title">
-              <h1>{appConfig.title}</h1>
+              <nav className="topbar-breadcrumb" aria-label="Breadcrumb">
+                <Link to="/">Workspace</Link>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{pageLabel}</span>
+              </nav>
+              <p className="topbar-heading">{appConfig.title}</p>
               <p className="topbar-subtitle">{scope ?? appConfig.tagline}</p>
             </div>
 
             <div className="topbar-actions">
-              <MenuButton onClick={() => setDrawerOpen(true)} open={drawerOpen} />
+              <MenuButton onClick={() => setDrawerOpen((current) => !current)} open={drawerOpen} />
+              <button
+                type="button"
+                className="btn btn-ghost fp-icon-button fp-topbar-action"
+                onClick={() => setPaletteOpen(true)}
+                aria-label="Open command palette"
+                title="Search pages and actions (Ctrl/⌘ + K)"
+              >
+                <Search aria-hidden="true" />
+              </button>
+              <NotificationBell />
+              <button
+                type="button"
+                className="btn btn-ghost fp-icon-button fp-topbar-action"
+                onClick={() => setShortcutsOpen(true)}
+                aria-label="Keyboard shortcuts and accessibility options"
+                title="Shortcuts (?)"
+              >
+                <HelpCircle aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost fp-icon-button fp-topbar-action"
+                onClick={() => setFeaturesOpen(true)}
+                aria-label="Open feature guide"
+                title="Feature guide"
+              >
+                <Sparkles aria-hidden="true" />
+              </button>
               {canSwitch ? (
                 <label className="select-wrap">
                   <Building2 aria-hidden="true" />
@@ -163,17 +247,20 @@ export function AppShell() {
                     disabled={switching !== null}
                     aria-label="Switch laundry"
                   >
-                    {choices.map((choice) => (
-                      <option
-                        key={`${choice.laundry_id}-${choice.client_name}`}
-                        value={choice.laundry_id}
-                        disabled={choice.status !== 'ACTIVE'}
-                      >
-                        {choice.status !== 'ACTIVE'
-                          ? `${choice.laundry_name} (${choice.status.toLowerCase()})`
-                          : choice.laundry_name}
-                      </option>
-                    ))}
+                    {choices.map((choice) => {
+                      const blocked = Boolean(choice.status) && choice.status !== 'ACTIVE'
+                      return (
+                        <option
+                          key={`${choice.laundry_id}-${choice.client_name}`}
+                          value={choice.laundry_id}
+                          disabled={blocked}
+                        >
+                          {blocked
+                            ? `${choice.laundry_name} (${associationStatusLabel(choice.status)})`
+                            : choice.laundry_name}
+                        </option>
+                      )
+                    })}
                   </select>
                 </label>
               ) : null}
@@ -195,27 +282,23 @@ export function AppShell() {
             </div>
           </div>
 
-          <nav className="mobile-nav" aria-label="Quick navigation">
-            {navItems.map((item) => {
-              const Icon = NAV_ICONS[item.path] ?? LayoutDashboard
-              const current = isCurrent(location.pathname, item.path)
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={item.path === '/'}
-                  className={({ isActive }) => clsx('mobile-nav-link', isActive && 'is-active')}
-                  aria-current={current ? 'page' : undefined}
-                >
-                  <Icon aria-hidden="true" />
-                  {item.label}
-                </NavLink>
-              )
-            })}
-          </nav>
+          <NavList pathname={location.pathname} variant="mobile" />
         </header>
 
         <main className="app-main" id="main-content" tabIndex={-1}>
+          {associationsError ? (
+            <Notice
+              tone="warning"
+              title="Laundry list unavailable"
+              action={
+                <button type="button" className="btn btn-secondary" onClick={reloadAssociations}>
+                  Try again
+                </button>
+              }
+            >
+              {associationsError} Tenant switching is unavailable until this list reloads.
+            </Notice>
+          ) : null}
           {/* Switching laundry replaces the token and scope. Remount the routed
               page so no query or form from the previous tenant survives. */}
           <Outlet key={currentLaundry ?? 'none'} />
@@ -233,34 +316,27 @@ export function AppShell() {
       </div>
 
       <Drawer open={drawerOpen} title="Navigation" side="left" onClose={() => setDrawerOpen(false)}>
-        <nav className="fp-drawer-nav" aria-label="Mobile navigation">
-          {navItems.map((item) => {
-            const Icon = NAV_ICONS[item.path] ?? LayoutDashboard
-            const current = isCurrent(location.pathname, item.path)
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.path === '/'}
-                className={clsx('sidebar-link', current && 'is-active')}
-                aria-current={current ? 'page' : undefined}
-                onClick={() => setDrawerOpen(false)}
-              >
-                <Icon aria-hidden="true" />
-                {item.label}
-              </NavLink>
-            )
-          })}
-          <NavLink
-            to="/about"
-            className={clsx('sidebar-link', isCurrent(location.pathname, '/about') && 'is-active')}
-            aria-current={isCurrent(location.pathname, '/about') ? 'page' : undefined}
-            onClick={() => setDrawerOpen(false)}
-          >
-            <Info aria-hidden="true" />
-            About this portal
-          </NavLink>
-        </nav>
+        <NavList pathname={location.pathname} variant="drawer" onNavigate={() => setDrawerOpen(false)} />
+        <button
+          type="button"
+          className="sidebar-link"
+          onClick={() => {
+            setDrawerOpen(false)
+            setFeaturesOpen(true)
+          }}
+        >
+          <Sparkles aria-hidden="true" />
+          Feature guide
+        </button>
+        <NavLink
+          to="/about"
+          className={({ isActive }) => clsx('sidebar-link', isActive && 'is-active')}
+          aria-current={isCurrent(location.pathname, '/about') ? 'page' : undefined}
+          onClick={() => setDrawerOpen(false)}
+        >
+          <Info aria-hidden="true" />
+          About this portal
+        </NavLink>
         <div className="fp-drawer-actions">
           <button type="button" className="btn btn-secondary" onClick={safeSignOut}>
             <LogOut aria-hidden="true" /> Sign out

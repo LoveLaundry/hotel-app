@@ -43,6 +43,8 @@ interface AuthValue {
   user: SessionUser | null
   isAuthenticated: boolean
   laundries: Association[]
+  associationsError: string | null
+  reloadAssociations: () => void
   currentLaundry: string | undefined
   signIn: (input: SignInInput) => Promise<void>
   switchLaundry: (laundryId: string) => Promise<void>
@@ -79,9 +81,8 @@ function laundryChoicesFrom(error: unknown): Association[] | null {
   if (!detail || typeof detail !== 'object') return null
   const payload = detail as { code?: string; laundries?: unknown }
   if (payload.code !== 'laundry_required' || !Array.isArray(payload.laundries)) return null
-  // The multi-laundry 409 only identifies the candidates. It does not carry
-  // their membership status or role, so normalise to ACTIVE / HOTEL defaults
-  // for display only. The server still decides whether a choice may sign in.
+  // The multi-laundry 409 identifies the candidates only. Do not invent a
+  // status or role for them; the sign-in request is the authority on access.
   return (payload.laundries as Record<string, unknown>[]).map(normalizeAssociation)
 }
 
@@ -95,12 +96,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return stored
   })
   const [laundries, setLaundries] = useState<Association[]>([])
+  const [associationsError, setAssociationsError] = useState<string | null>(null)
+  const [associationsAttempt, setAssociationsAttempt] = useState(0)
+
+  const reloadAssociations = useCallback(() => setAssociationsAttempt((current) => current + 1), [])
 
   const signOut = useCallback(() => {
     clearSession()
     clearFeatureCache()
     setSession(null)
     setLaundries([])
+    setAssociationsError(null)
     window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { token: undefined } }))
   }, [])
 
@@ -172,20 +178,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session || appConfig.authKind !== 'client') {
       setLaundries([])
+      setAssociationsError(null)
       return
     }
     let cancelled = false
+    setAssociationsError(null)
     loadAssociations()
       .then((items) => {
         if (!cancelled) setLaundries(items)
       })
-      .catch(() => {
-        if (!cancelled) setLaundries([])
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setLaundries([])
+        setAssociationsError(
+          error instanceof Error && error.message
+            ? `Laundry list unavailable: ${error.message}`
+            : 'Could not load the laundries for this account.',
+        )
       })
     return () => {
       cancelled = true
     }
-  }, [session?.token])
+  }, [session?.token, associationsAttempt])
 
   // Confirm the stored session is still valid server-side. A 401 clears it via
   // the interceptor; a 403 (suspended account) must also end the session.
@@ -211,12 +225,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       isAuthenticated: Boolean(session),
       laundries,
+      associationsError,
+      reloadAssociations,
       currentLaundry: session?.user?.laundry,
       signIn,
       switchLaundry,
       signOut,
     }),
-    [session, laundries, signIn, switchLaundry, signOut],
+    [session, laundries, associationsError, reloadAssociations, signIn, switchLaundry, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

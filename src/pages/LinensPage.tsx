@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { formatDate, useQuery } from '../api/hooks'
 import { LiveTag } from '../components/LiveTag'
 import { formatNumber } from '../features/feature-pack/utils'
@@ -73,8 +74,19 @@ function ScanHistory({ code }: { code: string }) {
 }
 
 export function LinensPage() {
-  const { data, error, status, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>('/client-portal/linens', { limit: 500 })
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(25)
+  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const { data, error, status, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
+    '/client-portal/linens',
+    params,
+  )
   const rows = data?.items ?? []
+  const total = data?.total ?? 0
+  const pagination = useMemo(
+    () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
+    [page, pageSize, total],
+  )
 
   return (
     <>
@@ -83,7 +95,7 @@ export function LinensPage() {
         subtitle="Your tagged linen with live status — select a tag to see every movement"
       />
 
-      <div className="fp-table-toolbar" style={{ marginBottom: '0.9rem' }}>
+      <div className="fp-table-toolbar fp-toolbar-separated">
         <DataFreshness at={lastUpdated} loading={updating} />
         <RefreshButton onRefresh={reload} label="Refresh linen tags" />
       </div>
@@ -100,7 +112,7 @@ export function LinensPage() {
         <>
           {truncated ? (
             <p className="fp-inline-warning" role="status">
-              Showing the first 500 tags. Search or filter to find a specific tag.
+              Some rows on this page were hidden because the response exceeded the safety limit. Reduce rows per page.
             </p>
           ) : null}
 
@@ -111,7 +123,7 @@ export function LinensPage() {
             loading={loading}
             error={error}
             onRetry={reload}
-            onRefresh={reload}
+            serverPagination={pagination}
             getRowId={(row) => row.id}
             getStatus={(row) => row.status}
             getDate={(row) => row.last_scanned_date ?? row.updated_at}
@@ -170,13 +182,6 @@ export function LinensPage() {
               },
             ]}
           />
-
-          {data ? (
-            <p className="mt-3 text-xs text-slate-500">
-              Showing {rows.length} of {formatNumber(data.total)} tags
-              {data.total > 500 ? ' (first 500 loaded)' : ''}.
-            </p>
-          ) : null}
         </>
       )}
     </>

@@ -8,7 +8,7 @@ export function AboutPage() {
   const isShop = appConfig.clientType === 'SHOP'
 
   return (
-    <main className="about-layout">
+    <main className="about-layout" id="main-content" tabIndex={-1}>
       <div className="about-card">
         <div className="about-banner">
           <span className="about-banner-icon" aria-hidden="true">

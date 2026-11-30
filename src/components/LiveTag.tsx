@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Copy, ExternalLink, QrCode } from 'lucide-react'
+import { useFeatures } from '../features/feature-pack/context'
+import { copyText } from '../features/feature-pack/utils'
 
 type LiveTagProps = {
   linenId: string
@@ -6,90 +9,66 @@ type LiveTagProps = {
   className?: string
 }
 
-const API_BASE = import.meta.env.VITE_IDENTITY_API_URL ?? import.meta.env.VITE_API_BASE_URL ?? '/api'
+/**
+ * A tag identifier is always useful. The QR/live link is only rendered when a
+ * deployment explicitly configures an identity endpoint; the bundled nginx and
+ * Vercel configs do not proxy one, so guessing `/api/i` would produce dead links.
+ */
+const IDENTITY_BASE = import.meta.env.VITE_IDENTITY_API_URL?.replace(/\/$/, '') ?? ''
 
 export function LiveTag({ linenId, compact = false, className }: LiveTagProps) {
+  const { notify } = useFeatures()
   const [failed, setFailed] = useState(false)
   const id = linenId.trim()
   if (!id) return null
 
-  const qrSrc = `${API_BASE}/i/${encodeURIComponent(id)}/qr.svg`
-  const liveHref = `${API_BASE}/i/${encodeURIComponent(id)}`
-  const size = compact ? 40 : 72
+  const liveHref = `${IDENTITY_BASE}/i/${encodeURIComponent(id)}`
+  const qrSrc = `${liveHref}/qr.svg`
+
+  async function copyId() {
+    const ok = await copyText(id)
+    notify(ok ? 'Tag ID copied.' : 'Clipboard is unavailable in this browser.', ok ? 'success' : 'error')
+  }
 
   return (
-    <div
-      className={className}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: compact ? 8 : 10,
-        minWidth: 0,
-        maxWidth: '100%',
-      }}
-    >
-      {!failed ? (
+    <div className={['live-tag', compact && 'is-compact', className].filter(Boolean).join(' ')}>
+      {IDENTITY_BASE && !failed ? (
         <a
-          href={liveHref}
+          href={qrSrc}
+          className="live-tag__qr"
           target="_blank"
           rel="noreferrer"
-          aria-label={`Open live tag for ${id}`}
-          style={{
-            display: 'inline-flex',
-            flex: '0 0 auto',
-            minWidth: 40,
-            minHeight: 40,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          aria-label={`Open QR code for tag ${id}`}
         >
           <img
             src={qrSrc}
-            alt={`QR code for linen ${id}`}
-            width={size}
-            height={size}
-            loading="lazy"
+            alt=""
+            width={compact ? 36 : 64}
+            height={compact ? 36 : 64}
             onError={() => setFailed(true)}
-            style={{
-              width: size,
-              height: size,
-              display: 'block',
-              borderRadius: 4,
-              background: '#fff',
-            }}
           />
         </a>
-      ) : null}
-      <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span
-          style={{
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-            fontSize: compact ? 12 : 13,
-            lineHeight: 1.3,
-            overflowWrap: 'anywhere',
-            wordBreak: 'break-word',
-          }}
-        >
-          {id}
+      ) : (
+        <span className="live-tag__qr is-empty" aria-hidden="true">
+          <QrCode size={compact ? 16 : 22} />
         </span>
-        {failed ? (
-          <a
-            href={liveHref}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              fontSize: 12,
-              lineHeight: 1.3,
-              minHeight: 40,
-              display: 'inline-flex',
-              alignItems: 'center',
-              overflowWrap: 'anywhere',
-            }}
-          >
-            Open live tag
+      )}
+
+      <div className="live-tag__meta">
+        <code className="live-tag__code">{id}</code>
+        {IDENTITY_BASE ? (
+          <a href={liveHref} target="_blank" rel="noreferrer" className="live-tag__link">
+            Open live tag <ExternalLink size={12} aria-hidden="true" />
           </a>
-        ) : null}
+        ) : (
+          <span className="live-tag__hint">QR endpoint not configured for this portal</span>
+        )}
+        {failed && IDENTITY_BASE ? <span className="live-tag__hint">QR image unavailable</span> : null}
       </div>
+
+      <button type="button" className="live-tag__copy" onClick={() => void copyId()} aria-label={`Copy tag ID ${id}`}>
+        <Copy size={13} aria-hidden="true" />
+      </button>
     </div>
   )
 }

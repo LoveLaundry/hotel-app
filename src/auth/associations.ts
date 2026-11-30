@@ -27,9 +27,13 @@ interface LaundriesResponse {
 
 export async function loadAssociations(): Promise<Association[]> {
   const { data } = await authApi.get<LaundriesResponse>('/client/auth/laundries')
-  // Some deployments return null items; normalise both the array and its rows
-  // so suspended/role-less candidates are still displayable with HOTEL defaults.
-  return normalizeAssociations(data?.items).filter((item) => isHotelRole(item.role_id))
+  // Some deployments return null items, and some omit the per-association
+  // role. Keep those rows: the switch endpoint decides whether they may be
+  // used. Explicit non-hotel roles are filtered out because this bundle is the
+  // hotel client only.
+  return normalizeAssociations(data?.items).filter(
+    (item) => item.client_type === 'HOTEL' && (!item.role_id || isHotelRole(item.role_id)),
+  )
 }
 
 /**

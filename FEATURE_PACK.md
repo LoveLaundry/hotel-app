@@ -1,6 +1,6 @@
 # Hotel portal feature pack
 
-100 delivered frontend features. Every entry maps to a live code path in this standalone hotel portal; no external branding is used outside /about.
+A catalogue of 100 frontend capabilities implemented in this standalone hotel portal. It documents UI behaviour only; each screen still depends on the endpoints in README.md, and backend gaps are listed in BACKEND_DEPENDENCIES.md. No external branding is used outside /about.
 
 1. **Document title sync per route** — FeatureProvider writes the current section into document.title on every navigation. _(src/features/feature-pack/FeatureProvider.tsx)_
 2. **Skip-to-content link** — A keyboard-first skip link targets the main landmark before the header. _(src/features/feature-pack/components.tsx)_

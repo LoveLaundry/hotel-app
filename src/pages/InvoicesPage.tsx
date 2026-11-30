@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { aggregateNestedItems, formatNumber, normalizeItems } from '../features/feature-pack/utils'
 import {
@@ -24,10 +25,12 @@ interface Invoice {
 
 interface Response {
   total: number
+  currency?: string
   items: Invoice[]
 }
 
 interface InvoiceDetail extends Invoice {
+  currency?: string
   items: Array<Record<string, unknown>>
   total_amount?: number
   discounts: number
@@ -50,6 +53,7 @@ function DetailRow({ label, value, strong }: { label: string; value: string; str
 
 function InvoiceDetailBody({ id }: { id: string }) {
   const { data, error, loading, reload } = useQuery<InvoiceDetail>(`/client-portal/bills/${id}`)
+  const currency = data?.currency
   return (
     <StateBox loading={loading} error={error} onRetry={reload}>
       {loading ? <SkeletonRows columns={2} rows={6} /> : data ? (
@@ -58,18 +62,18 @@ function InvoiceDetailBody({ id }: { id: string }) {
             <div><span>Invoice</span><strong>{data.manual_bill_number || data.quotation_title || data.id}</strong></div>
             <div><span>Date</span><strong>{formatDate(data.created_at)}</strong></div>
             <div><span>Status</span><StatusChip status={data.payment_status} /></div>
-            <div><span>Balance</span><strong>{formatMoney(data.balance)}</strong></div>
+            <div><span>Balance</span><strong>{formatMoney(data.balance, currency)}</strong></div>
           </div>
           <div className="fp-detail-rows">
             {data.quotation_id ? <DetailRow label="Contract" value={data.quotation_id} /> : null}
-            <DetailRow label="Subtotal" value={formatMoney(data.total_amount ?? data.grand_total)} />
-            <DetailRow label="Discounts" value={formatMoney(-(data.discounts ?? 0))} />
-            <DetailRow label="Transport" value={formatMoney(data.transport_fee ?? 0)} />
-            <DetailRow label="Taxes" value={formatMoney(data.taxes ?? 0)} />
-            <DetailRow label="Additional charges" value={formatMoney(data.additional_charges ?? 0)} />
-            <DetailRow label="Grand total" value={formatMoney(data.grand_total)} strong />
-            <DetailRow label="Paid" value={formatMoney(data.paid_amount)} />
-            <DetailRow label="Balance" value={formatMoney(data.balance)} strong />
+            <DetailRow label="Subtotal" value={formatMoney(data.total_amount ?? data.grand_total, currency)} />
+            <DetailRow label="Discounts" value={formatMoney(-(data.discounts ?? 0), currency)} />
+            <DetailRow label="Transport" value={formatMoney(data.transport_fee ?? 0, currency)} />
+            <DetailRow label="Taxes" value={formatMoney(data.taxes ?? 0, currency)} />
+            <DetailRow label="Additional charges" value={formatMoney(data.additional_charges ?? 0, currency)} />
+            <DetailRow label="Grand total" value={formatMoney(data.grand_total, currency)} strong />
+            <DetailRow label="Paid" value={formatMoney(data.paid_amount, currency)} />
+            <DetailRow label="Balance" value={formatMoney(data.balance, currency)} strong />
           </div>
           <p className="fp-detail-note">Line items: {formatNumber(aggregateNestedItems(data).lines)} · Pieces: {formatNumber(aggregateNestedItems(data).pieces)}</p>
           {normalizeItems(data.items).length > 0 ? (
@@ -90,24 +94,33 @@ function InvoiceDetailBody({ id }: { id: string }) {
 }
 
 export function InvoicesPage() {
-  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>('/client-portal/bills', {
-    skip: 0,
-    limit: 500,
-  })
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(25)
+  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
+    '/client-portal/bills',
+    params,
+  )
   const rows = data?.items ?? []
+  const total = data?.total ?? 0
+  const currency = data?.currency
+  const pagination = useMemo(
+    () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
+    [page, pageSize, total],
+  )
 
   return (
     <>
       <PageHeader title="Invoices" subtitle="What has been billed, what is settled" />
 
-      <div className="fp-table-toolbar" style={{ marginBottom: '0.9rem' }}>
+      <div className="fp-table-toolbar fp-toolbar-separated">
         <DataFreshness at={lastUpdated} loading={updating} />
         <RefreshButton onRefresh={reload} label="Refresh invoices" />
       </div>
 
       {truncated ? (
         <p className="fp-inline-warning" role="status">
-          Showing the first 500 invoices only. Use filters or search to narrow the list.
+          Some rows on this page were hidden because the response exceeded the safety limit. Reduce rows per page.
         </p>
       ) : null}
 
@@ -118,7 +131,7 @@ export function InvoicesPage() {
         loading={loading}
         error={error}
         onRetry={reload}
-        onRefresh={reload}
+        serverPagination={pagination}
         getRowId={(row) => row.id}
         getStatus={(row) => row.payment_status}
         getDate={(row) => row.created_at}
@@ -152,7 +165,7 @@ export function InvoicesPage() {
           {
             key: 'total',
             label: 'Total',
-            render: (row) => formatMoney(row.grand_total),
+            render: (row) => formatMoney(row.grand_total, currency),
             exportValue: (row) => row.grand_total,
             sortValue: (row) => row.grand_total,
           },
@@ -160,14 +173,14 @@ export function InvoicesPage() {
             key: 'paid',
             label: 'Paid',
             optional: true,
-            render: (row) => formatMoney(row.paid_amount),
+            render: (row) => formatMoney(row.paid_amount, currency),
             exportValue: (row) => row.paid_amount,
             sortValue: (row) => row.paid_amount,
           },
           {
             key: 'balance',
             label: 'Balance',
-            render: (row) => <strong>{formatMoney(row.balance)}</strong>,
+            render: (row) => <strong>{formatMoney(row.balance, currency)}</strong>,
             exportValue: (row) => row.balance,
             sortValue: (row) => row.balance,
           },

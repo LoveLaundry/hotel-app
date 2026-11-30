@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { formatDate, useQuery } from '../api/hooks'
 import { aggregateNestedItems, formatNumber, pieces } from '../features/feature-pack/utils'
 import {
@@ -25,11 +26,19 @@ interface Response {
 }
 
 export function GatePassesPage() {
-  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>('/client-portal/gate-passes', {
-    skip: 0,
-    limit: 500,
-  })
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(25)
+  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
+    '/client-portal/gate-passes',
+    params,
+  )
   const rows = data?.items ?? []
+  const total = data?.total ?? 0
+  const pagination = useMemo(
+    () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
+    [page, pageSize, total],
+  )
 
   return (
     <>
@@ -38,14 +47,14 @@ export function GatePassesPage() {
         subtitle="Every collection taken from your property, newest first"
       />
 
-      <div className="fp-table-toolbar" style={{ marginBottom: '0.9rem' }}>
+      <div className="fp-table-toolbar fp-toolbar-separated">
         <DataFreshness at={lastUpdated} loading={updating} />
         <RefreshButton onRefresh={reload} label="Refresh gate passes" />
       </div>
 
       {truncated ? (
         <p className="fp-inline-warning" role="status">
-          More than 500 gate passes exist. Showing the most recent 500; refine the search to narrow them.
+          Some rows on this page were hidden because the response exceeded the safety limit. Reduce rows per page.
         </p>
       ) : null}
 
@@ -56,7 +65,7 @@ export function GatePassesPage() {
         loading={loading}
         error={error}
         onRetry={reload}
-        onRefresh={reload}
+        serverPagination={pagination}
         getRowId={(row) => row.id}
         getStatus={(row) => row.status}
         getDate={(row) => row.receiving_date}

@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom'
+import { ArrowUpRight, FileText, Shirt, Ticket, Truck } from 'lucide-react'
 import { Notice, PageHeader, Stat, StateBox } from '../ui/kit'
-import { formatNumber, guardResponseSize } from '../features/feature-pack/utils'
-import { DataFreshness, RefreshButton, SkeletonRows } from '../features/feature-pack/components'
+import { formatNumber } from '../features/feature-pack/utils'
+import { DataFreshness, RefreshButton } from '../features/feature-pack/components'
 import { formatMoney, useQuery } from '../api/hooks'
 
 interface Summary {
@@ -14,11 +16,15 @@ interface Summary {
   totals_truncated: boolean
 }
 
+const QUICK_LINKS = [
+  { to: '/gate-passes', label: 'Gate passes', hint: 'Collections from your property', Icon: Ticket },
+  { to: '/linens', label: 'Linen tags', hint: 'Tag identity and movement history', Icon: Shirt },
+  { to: '/deliveries', label: 'Deliveries', hint: 'Returns and corrections', Icon: Truck },
+  { to: '/invoices', label: 'Invoices', hint: 'Charges and settlement status', Icon: FileText },
+] as const
+
 export function OverviewPage() {
   const { data, error, loading, updating, lastUpdated, reload } = useQuery<Summary>('/client-portal/summary')
-  // The summary is a small object, but the same guard protects it if a future
-  // deployment returns a nested list of monthly rows.
-  const guarded = guardResponseSize([data ?? {}], 1)
 
   return (
     <>
@@ -27,49 +33,67 @@ export function OverviewPage() {
         subtitle="This month with your laundry provider"
       />
 
-      <div className="fp-table-toolbar" style={{ marginBottom: '0.9rem' }}>
+      <div className="fp-table-toolbar fp-toolbar-separated">
         <DataFreshness at={lastUpdated} loading={updating} />
         <RefreshButton onRefresh={reload} label="Refresh overview" />
       </div>
 
-      <StateBox loading={loading} error={error} onRetry={reload}>
-        {loading ? (
-          <SkeletonRows columns={4} rows={2} />
-        ) : data ? (
-          <>
-            {guarded.truncated ? (
-              <div className="fp-inline-warning" role="status">
-                Only the first summary row could be displayed.
-              </div>
-            ) : null}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Stat label="Open gate passes" value={formatNumber(data.open_gate_passes)} hint="Still at the laundry" />
-              <Stat label="Deliveries this month" value={formatNumber(data.deliveries_this_month)} />
-              <Stat
-                label="Outstanding"
-                value={formatMoney(data.outstanding_amount, data.currency)}
-                hint="Unpaid invoices"
-              />
-              <Stat
-                label="Invoiced this month"
-                value={formatMoney(data.invoiced_this_month, data.currency)}
-                hint={data.totals_truncated ? 'Partial total — older history not counted' : undefined}
-              />
-            </div>
-            {data.totals_truncated ? (
-              <Notice tone="warning" title="Partial monthly total">
-                Older history is not counted in this figure. The full amount appears on your statement.
-              </Notice>
-            ) : null}
-          </>
+      <StateBox
+        loading={loading}
+        error={error}
+        empty={!error && !loading && !data}
+        onRetry={reload}
+        emptyTitle="No summary is available yet"
+        emptyDetail="Your provider has not published a monthly summary for this account. Refresh to try again."
+      >
+        <div className="overview-stats">
+          <Link to="/gate-passes" className="overview-stat-link">
+            <Stat label="Open gate passes" value={formatNumber(data?.open_gate_passes)} hint="Still at the laundry" />
+          </Link>
+          <Link to="/deliveries" className="overview-stat-link">
+            <Stat label="Deliveries this month" value={formatNumber(data?.deliveries_this_month)} />
+          </Link>
+          <Link to="/invoices" className="overview-stat-link">
+            <Stat
+              label="Outstanding"
+              value={formatMoney(data?.outstanding_amount, data?.currency)}
+              hint="Unpaid invoices"
+            />
+          </Link>
+          <Link to="/invoices" className="overview-stat-link">
+            <Stat
+              label="Invoiced this month"
+              value={formatMoney(data?.invoiced_this_month, data?.currency)}
+              hint={data?.totals_truncated ? 'Partial total — older history not counted' : undefined}
+            />
+          </Link>
+        </div>
+
+        {data?.totals_truncated ? (
+          <Notice tone="warning" title="Partial monthly total">
+            Older history is not counted in this figure. The full amount appears on your statement.
+          </Notice>
         ) : null}
       </StateBox>
 
-      <p className="mt-6 max-w-prose text-sm text-slate-500">
-        Every figure on this page is computed by your provider&apos;s billing service from the
-        records it holds. Nothing here is added up in the browser, so this screen and your
-        paper statement always agree.
-      </p>
+      <section className="overview-quick" aria-label="Operational areas">
+        <div className="overview-quick__head">
+          <h2>Operational areas</h2>
+          <p>Open a record list without leaving your current scope.</p>
+        </div>
+        <div className="overview-quick__grid">
+          {QUICK_LINKS.map(({ to, label, hint, Icon }) => (
+            <Link key={to} to={to} className="overview-quick__link">
+              <Icon size={18} aria-hidden="true" />
+              <span>
+                <strong>{label}</strong>
+                <small>{hint}</small>
+              </span>
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          ))}
+        </div>
+      </section>
     </>
   )
 }

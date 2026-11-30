@@ -241,16 +241,29 @@ export function DraftBanner({ onRestore, onDiscard }: { onRestore: () => void; o
   )
 }
 
-export function ErrorSummary({ errors, title = 'Check the highlighted fields' }: { errors: Record<string, string | undefined>; title?: string }) {
+export function ErrorSummary({
+  errors,
+  title = 'Check the highlighted fields',
+  anchorPrefix = 'fp-field-',
+}: {
+  errors: Record<string, string | undefined>
+  title?: string
+  /** Input id prefix used by the calling form's fields. */
+  anchorPrefix?: string
+}) {
   const entries = Object.entries(errors).filter(([, message]) => Boolean(message))
   if (entries.length === 0) return null
   return (
-    <div className="fp-error-summary" role="alert">
-      <strong>{title}</strong>
+    <div className="fp-error-summary" role="alert" tabIndex={-1}>
+      <p className="fp-error-summary__header">
+        <CircleAlert size={15} aria-hidden="true" />
+        <span className="fp-error-summary__label">Error summary</span>
+      </p>
+      <strong className="fp-error-summary__title">{title}</strong>
       <ul>
         {entries.map(([field, message]) => (
           <li key={field}>
-            <a href={`#fp-field-${field}`}>{message}</a>
+            <a href={`#${anchorPrefix}${field}`}>{message}</a>
           </li>
         ))}
       </ul>
@@ -544,7 +557,7 @@ export function ToastStack() {
     <div className="fp-toasts" role="region" aria-label="Notifications">
       {toasts.map((toast) => (
         <div key={toast.id} className={clsx('fp-toast', `is-${toast.tone}`)} role="status">
-          {toast.tone === 'error' ? <CircleAlert size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
+          {toast.tone === 'error' ? <CircleAlert size={15} aria-hidden="true" /> : toast.tone === 'info' ? <Info size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
           <span>{toast.message}</span>
           <button type="button" onClick={() => dismissToast(toast.id)} aria-label="Dismiss notification">
             <X size={14} aria-hidden="true" />
@@ -669,12 +682,19 @@ export interface FeatureTableProps<T> {
   loading?: boolean
   error?: string | null
   onRetry?: () => void
-  onRefresh?: () => void
   renderDetail?: (row: T) => ReactNode
   detailTitle?: (row: T) => string
   toolbar?: ReactNode
   emptyTitle?: string
   emptyDetail?: string
+  /** When set, pagination is driven by the API's skip/limit response. */
+  serverPagination?: {
+    page: number
+    pageSize: number
+    total: number
+    onPageChange: (page: number) => void
+    onPageSizeChange: (size: number) => void
+  }
 }
 
 export function SkeletonRows({ columns = 5, rows = 5 }: { columns?: number; rows?: number }) {
@@ -709,15 +729,15 @@ export function FeatureTable<T>({
   loading = false,
   error = null,
   onRetry,
-  onRefresh,
   renderDetail,
   detailTitle,
   toolbar,
   emptyTitle = 'No records yet',
   emptyDetail = 'Records will appear here once they are available.',
+  serverPagination,
 }: FeatureTableProps<T>) {
   const table = useTableState(namespace)
-  const { notify, online, enqueueRefresh } = useFeatures()
+  const { notify, online } = useFeatures()
   const searchRef = useRef<HTMLInputElement | null>(null)
   const selectAllRef = useRef<HTMLInputElement | null>(null)
   const [detailRow, setDetailRow] = useState<T | null>(null)
@@ -744,21 +764,29 @@ export function FeatureTable<T>({
     [filtered, table.sortKey, table.sortDirection, columns],
   )
 
-  const pageCount = Math.max(1, Math.ceil(sorted.length / table.pageSize))
-  const safePage = Math.min(table.page, pageCount - 1)
+  const effectivePageSize = serverPagination?.pageSize ?? table.pageSize
+  const pageCount = serverPagination
+    ? Math.max(1, Math.ceil(serverPagination.total / effectivePageSize))
+    : Math.max(1, Math.ceil(sorted.length / effectivePageSize))
+  const safePage = Math.min(serverPagination?.page ?? table.page, pageCount - 1)
   const pageRows = useMemo(
-    () => sorted.slice(safePage * table.pageSize, safePage * table.pageSize + table.pageSize),
-    [sorted, safePage, table.pageSize],
+    () => (serverPagination ? sorted : sorted.slice(safePage * effectivePageSize, safePage * effectivePageSize + effectivePageSize)),
+    [sorted, safePage, effectivePageSize, serverPagination],
   )
-  const range = pageRange(safePage, table.pageSize, sorted.length)
+  const range = serverPagination
+    ? {
+        start: serverPagination.total === 0 ? 0 : safePage * effectivePageSize + 1,
+        end: Math.min(serverPagination.total, (safePage + 1) * effectivePageSize),
+      }
+    : pageRange(safePage, effectivePageSize, sorted.length)
 
   useEffect(() => {
     setDetailRow(null)
   }, [namespace])
 
   useEffect(() => {
-    if (table.page !== safePage) table.setPage(safePage)
-  }, [safePage, table.page, table.setPage])
+    if (!serverPagination && table.page !== safePage) table.setPage(safePage)
+  }, [safePage, table.page, table.setPage, serverPagination])
 
   useEffect(() => {
     table.setPage(0)
@@ -786,14 +814,10 @@ export function FeatureTable<T>({
         event.preventDefault()
         searchRef.current?.focus()
       }
-      if (event.key.toLowerCase() === 'r' && !event.ctrlKey && !event.metaKey && onRefresh) {
-        if (online) onRefresh()
-        else enqueueRefresh({ id: `refresh:${namespace}`, label: `${caption} refresh`, run: onRefresh })
-      }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onRefresh, online, enqueueRefresh, namespace, caption])
+  }, [])
 
   const visibleColumns = columns.filter((column) => !table.hiddenColumns.includes(column.key))
   const statusOptions = useMemo(
@@ -824,6 +848,31 @@ export function FeatureTable<T>({
     notify(ok ? 'Row IDs copied.' : 'Clipboard is unavailable in this browser.', ok ? 'success' : 'error')
   }
 
+  function resetServerPage() {
+    serverPagination?.onPageChange(0)
+  }
+
+  function changeSearch(value: string) {
+    table.setSearch(value)
+    resetServerPage()
+  }
+
+  function changeStatus(value: string) {
+    table.setStatus(value)
+    resetServerPage()
+  }
+
+  function changeDate(kind: 'from' | 'to', value: string) {
+    if (kind === 'from') table.setFrom(value)
+    else table.setTo(value)
+    resetServerPage()
+  }
+
+  function resetAllFilters() {
+    table.resetFilters()
+    resetServerPage()
+  }
+
   function toggleAll() {
     if (allSelected) {
       table.setSelected(visibleIds.filter((id) => !table.selected.has(id)))
@@ -842,7 +891,7 @@ export function FeatureTable<T>({
             <input
               ref={searchRef}
               value={table.search}
-              onChange={(event) => table.setSearch(event.target.value)}
+              onChange={(event) => changeSearch(event.target.value)}
               placeholder={`Search ${caption.toLowerCase()}…`}
               aria-label={`Search ${caption}`}
             />
@@ -850,7 +899,7 @@ export function FeatureTable<T>({
           {getStatus ? (
             <label className="fp-compact-field">
               <span className="sr-only">Filter by status</span>
-              <select className="field-input select-input" value={table.status} onChange={(event) => table.setStatus(event.target.value)}>
+              <select className="field-input select-input" value={table.status} onChange={(event) => changeStatus(event.target.value)}>
                 <option value="">All statuses</option>
                 {statusOptions.map((option) => (
                   <option key={option} value={option}>
@@ -864,12 +913,12 @@ export function FeatureTable<T>({
             <div className="fp-date-range">
               <label>
                 <span className="sr-only">From date</span>
-                <input type="date" value={table.from} onChange={(event) => table.setFrom(event.target.value)} aria-label="From date" />
+                <input type="date" value={table.from} onChange={(event) => changeDate('from', event.target.value)} aria-label="From date" />
               </label>
               <span aria-hidden="true">–</span>
               <label>
                 <span className="sr-only">To date</span>
-                <input type="date" value={table.to} onChange={(event) => table.setTo(event.target.value)} aria-label="To date" />
+                <input type="date" value={table.to} onChange={(event) => changeDate('to', event.target.value)} aria-label="To date" />
               </label>
             </div>
           ) : null}
@@ -901,8 +950,16 @@ export function FeatureTable<T>({
                 <span>Rows per page</span>
                 <select
                   className="field-input select-input"
-                  value={table.pageSize}
-                  onChange={(event) => table.setPageSize(Number(event.target.value))}
+                  value={effectivePageSize}
+                  onChange={(event) => {
+                    const size = Number(event.target.value)
+                    if (serverPagination) {
+                      serverPagination.onPageSizeChange(size)
+                      serverPagination.onPageChange(0)
+                    } else {
+                      table.setPageSize(size)
+                    }
+                  }}
                   aria-label="Rows per page"
                 >
                   {[10, 25, 50, 100].map((size) => (
@@ -914,6 +971,12 @@ export function FeatureTable<T>({
           </details>
         </div>
       </div>
+
+      {serverPagination ? (
+        <p className="fp-filter-scope" role="note">
+          Search, filters and sorting apply to the records loaded on this page.
+        </p>
+      ) : null}
 
       {duplicates.length > 0 ? (
         <p className="fp-inline-warning" role="status">
@@ -956,10 +1019,16 @@ export function FeatureTable<T>({
         <div className="fp-table-state">
           <Info aria-hidden="true" />
           <p><strong>{emptyTitle}</strong></p>
-          <p className="fp-muted">{emptyDetail}</p>
-          <button type="button" className="btn btn-secondary" onClick={table.resetFilters}>
-            Clear filters
-          </button>
+          <p className="fp-muted">
+            {table.search || table.status || table.from || table.to
+              ? 'No loaded records match the active filters.'
+              : emptyDetail}
+          </p>
+          {table.search || table.status || table.from || table.to ? (
+            <button type="button" className="btn btn-secondary" onClick={resetAllFilters}>
+              Clear filters
+            </button>
+          ) : null}
         </div>
       ) : (
         <>
@@ -1005,11 +1074,12 @@ export function FeatureTable<T>({
                 </tr>
               </thead>
               <tbody>
-                {pageRows.map((row) => {
+                {pageRows.map((row, rowIndex) => {
                   const id = getRowId(row)
                   return (
                     <tr
                       key={id}
+                      id={rowIndex === 0 ? `${namespace}-first-row` : undefined}
                       className={clsx(table.selected.has(id) && 'is-selected')}
                       tabIndex={renderDetail ? 0 : undefined}
                       onClick={(event) => {
@@ -1071,7 +1141,7 @@ export function FeatureTable<T>({
                   </dl>
                   {renderDetail ? (
                     <button type="button" className="btn btn-secondary btn-block" onClick={() => setDetailRow(row)}>
-                      View details <ArrowUp aria-hidden="true" />
+                      View details <Eye aria-hidden="true" />
                     </button>
                   ) : null}
                 </article>
@@ -1084,15 +1154,27 @@ export function FeatureTable<T>({
           </a>
           <div className="pagination">
             <span>
-              Showing {range.start}–{range.end} of {sorted.length} {caption.toLowerCase()}
+              Showing {range.start}–{range.end} of {(serverPagination?.total ?? sorted.length).toLocaleString('en-LK')} {caption.toLowerCase()}
               {!online ? ' · offline copy' : ''}
             </span>
             <div className="pagination-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => table.setPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => (serverPagination ? serverPagination.onPageChange(safePage - 1) : table.setPage(safePage - 1))}
+                disabled={safePage === 0}
+                aria-label="Previous page"
+              >
                 Previous
               </button>
               <span className="pagination-count">{safePage + 1} / {pageCount}</span>
-              <button type="button" className="btn btn-secondary" onClick={() => table.setPage(safePage + 1)} disabled={safePage + 1 >= pageCount} aria-label="Next page">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => (serverPagination ? serverPagination.onPageChange(safePage + 1) : table.setPage(safePage + 1))}
+                disabled={safePage + 1 >= pageCount}
+                aria-label="Next page"
+              >
                 Next
               </button>
             </div>
@@ -1105,9 +1187,6 @@ export function FeatureTable<T>({
               <Download aria-hidden="true" /> Export JSON
             </button>
           </div>
-          <span id={`${namespace}-first-row`} className="sr-only" tabIndex={-1}>
-            Start of {caption} rows
-          </span>
         </>
       )}
 
@@ -1175,7 +1254,8 @@ export function portalCommands(onRefresh: () => void, onExit: () => void): Palet
     path: item.path,
   }))
   commands.push(
-    { id: 'features', label: 'Feature guide', hint: 'All 100 portal features', path: '/features' },
+    { id: 'features', label: 'Feature guide', hint: 'Portal capability inventory', path: '/features' },
+    { id: 'notifications', label: 'Notifications', hint: 'Recent portal updates', action: () => window.dispatchEvent(new Event('ll_hotel:notifications')) },
     { id: 'shortcuts', label: 'Keyboard shortcuts', hint: '?', action: () => window.dispatchEvent(new Event('ll_hotel:shortcuts')) },
     { id: 'refresh', label: 'Refresh page data', hint: 'R', action: onRefresh },
     { id: 'exit', label: 'Exit safely', hint: 'Sign out and clear local data', action: onExit },

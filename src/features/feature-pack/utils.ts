@@ -136,21 +136,31 @@ export function friendlyRole(role: unknown): string {
 }
 
 /**
- * Multi-laundry 409 candidates only carry ids and names. Fill display-only
- * defaults here; the server still decides whether the association may sign in.
+ * Association responses are normalised for display only. Some deployments omit
+ * the per-laundry status/role, so an empty value means "not supplied" instead
+ * of a fabricated ACTIVE/HOTEL membership. The sign-in/switch endpoints remain
+ * the authority on whether a choice may be used.
  */
 export function normalizeAssociation(raw: unknown): AssociationLike {
   const item = asRecord(raw)
   const clientType = stringValue(item.client_type).trim().toUpperCase() || 'HOTEL'
-  const roleId = stringValue(item.role_id).trim().toUpperCase() || normalizeHotelRole('')
+  const roleId = stringValue(item.role_id).trim().toUpperCase()
+  const status = stringValue(item.status).trim().toUpperCase()
   return {
     laundry_id: stringValue(item.laundry_id),
     laundry_name: stringValue(item.laundry_name, stringValue(item.laundry_id)),
     client_name: stringValue(item.client_name),
     client_type: clientType,
     role_id: roleId,
-    status: normalizeStatus(item.status),
+    status,
   }
+}
+
+/** Human-readable association status, without inventing one when absent. */
+export function associationStatusLabel(status: unknown): string {
+  const value = stringValue(status).trim()
+  if (!value) return 'Status not supplied'
+  return value.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (character) => character.toUpperCase())
 }
 
 export function normalizeAssociations(value: unknown): AssociationLike[] {
@@ -182,8 +192,8 @@ export function orderChoices<T extends { laundry_id: string; status: string }>(
   preferredId: string | undefined,
 ): T[] {
   return [...choices].sort((a, b) => {
-    const aActive = normalizeStatus(a.status) === 'ACTIVE' ? 0 : 1
-    const bActive = normalizeStatus(b.status) === 'ACTIVE' ? 0 : 1
+    const aActive = normalizeStatus(a.status, 'UNKNOWN') === 'ACTIVE' ? 0 : 1
+    const bActive = normalizeStatus(b.status, 'UNKNOWN') === 'ACTIVE' ? 0 : 1
     if (aActive !== bActive) return aActive - bActive
     if (preferredId && a.laundry_id === preferredId) return -1
     if (preferredId && b.laundry_id === preferredId) return 1
@@ -411,10 +421,20 @@ export function toCsv<T>(rows: T[], columns: Array<{ key: string; label: string;
   return [header, ...body].join('\r\n')
 }
 
-export function toJson<T>(rows: T[], columns?: Array<{ key: string }>): string {
+export function toJson<T>(
+  rows: T[],
+  columns?: Array<{ key: string; value?: (row: T) => unknown }>,
+): string {
   if (!columns) return JSON.stringify(rows, null, 2)
   return JSON.stringify(
-    rows.map((row) => Object.fromEntries(columns.map((column) => [column.key, (row as JsonRecord)[column.key]]))),
+    rows.map((row) =>
+      Object.fromEntries(
+        columns.map((column) => [
+          column.key,
+          column.value ? column.value(row) : (row as JsonRecord)[column.key],
+        ]),
+      ),
+    ),
     null,
     2,
   )

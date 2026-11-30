@@ -4,6 +4,7 @@ import test from 'node:test'
 import { FEATURES, FEATURE_COUNT, assertFeatureCatalog, searchFeatures } from '../src/features/feature-pack/manifest'
 import {
   aggregateNestedItems,
+  associationStatusLabel,
   assertHotelClientType,
   assertHotelRole,
   cacheKey,
@@ -37,12 +38,18 @@ test('manifest contains exactly 100 unique, ordered features', () => {
   assert.equal(searchFeatures('command palette').some((feature) => feature.id === 10), true)
 })
 
-test('multi-laundry candidates get ACTIVE and HOTEL display defaults', () => {
+test('multi-laundry candidates preserve only fields the server supplied', () => {
   const choice = normalizeAssociation({ laundry_id: 'L1', laundry_name: 'Grand Hotel' })
-  assert.equal(choice.status, 'ACTIVE')
-  assert.equal(choice.role_id, 'HOTEL_ADMIN')
+  assert.equal(choice.status, '')
+  assert.equal(choice.role_id, '')
   assert.equal(choice.client_type, 'HOTEL')
   assert.equal(choice.laundry_name, 'Grand Hotel')
+  assert.equal(associationStatusLabel(choice.status), 'Status not supplied')
+
+  const explicit = normalizeAssociation({ laundry_id: 'L2', status: 'PARTIALLY_ACTIVE', role_id: 'HOTEL_MANAGER' })
+  assert.equal(explicit.status, 'PARTIALLY_ACTIVE')
+  assert.equal(explicit.role_id, 'HOTEL_MANAGER')
+  assert.equal(associationStatusLabel(explicit.status), 'Partially Active')
   assert.equal(normalizeAssociation(null).laundry_id, '')
 })
 
@@ -108,6 +115,17 @@ test('exports quote cells and keep stable column order', () => {
   assert.equal(csv.split('\r\n')[0], '"ID","Note"')
   assert.match(csv, /"He said ""yes"""/)
   assert.deepEqual(JSON.parse(toJson(rows, columns)), [{ id: 'a,1', note: 'He said "yes"' }])
+
+  // Export keys are display labels, not API field names. The value resolver is
+  // authoritative so JSON matches CSV for every screen.
+  const mapped = [
+    {
+      key: 'number',
+      label: 'Gate pass',
+      value: (row: { gate_pass_number: string }) => row.gate_pass_number,
+    },
+  ]
+  assert.deepEqual(JSON.parse(toJson([{ gate_pass_number: 'GP-1' }], mapped)), [{ number: 'GP-1' }])
 })
 
 test('formatting and error text are stable', () => {

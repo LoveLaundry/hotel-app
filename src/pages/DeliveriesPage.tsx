@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { formatDate, useQuery } from '../api/hooks'
 import { aggregateNestedItems, formatNumber, normalizeItems, pieces } from '../features/feature-pack/utils'
 import {
@@ -24,11 +25,19 @@ interface Response {
 }
 
 export function DeliveriesPage() {
-  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>('/client-portal/deliveries', {
-    skip: 0,
-    limit: 500,
-  })
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(25)
+  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
+    '/client-portal/deliveries',
+    params,
+  )
   const rows = data?.items ?? []
+  const total = data?.total ?? 0
+  const pagination = useMemo(
+    () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
+    [page, pageSize, total],
+  )
 
   return (
     <>
@@ -37,14 +46,14 @@ export function DeliveriesPage() {
         subtitle="What came back, and whether anything was short"
       />
 
-      <div className="fp-table-toolbar" style={{ marginBottom: '0.9rem' }}>
+      <div className="fp-table-toolbar fp-toolbar-separated">
         <DataFreshness at={lastUpdated} loading={updating} />
         <RefreshButton onRefresh={reload} label="Refresh deliveries" />
       </div>
 
       {truncated ? (
         <p className="fp-inline-warning" role="status">
-          Showing the first 500 deliveries only. Search by name or date to narrow the list.
+          Some rows on this page were hidden because the response exceeded the safety limit. Reduce rows per page.
         </p>
       ) : null}
 
@@ -55,7 +64,7 @@ export function DeliveriesPage() {
         loading={loading}
         error={error}
         onRetry={reload}
-        onRefresh={reload}
+        serverPagination={pagination}
         getRowId={(row) => row.id}
         getStatus={(row) => row.status}
         getDate={(row) => row.delivery_date}

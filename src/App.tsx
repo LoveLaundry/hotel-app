@@ -10,6 +10,8 @@ import { LinensPage } from './pages/LinensPage'
 import { DeliveriesPage } from './pages/DeliveriesPage'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { AboutPage } from './pages/AboutPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { FeatureGuide } from './features/feature-pack/FeaturePanel'
 import { ErrorBoundary } from './features/feature-pack/components'
 import { FeatureProvider } from './features/feature-pack/FeatureProvider'
 
@@ -41,8 +43,9 @@ function Router() {
         <Route path="/linens" element={<LinensPage />} />
         <Route path="/deliveries" element={<DeliveriesPage />} />
         <Route path="/invoices" element={<InvoicesPage />} />
+        <Route path="/features" element={<FeatureGuide />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

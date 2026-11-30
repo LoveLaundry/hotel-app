@@ -15,14 +15,18 @@ import {
 } from './context'
 import {
   BackToTop,
+  CommandPalette,
   ConfirmDialog,
   OfflineBanner,
   RouteProgress,
   SessionExpiryBanner,
+  ShortcutHelpDialog,
   SkipLink,
   ToastStack,
   localNavigationLabel,
+  portalCommands,
 } from './components'
+import { FeatureGuide as FeatureGuidePanel } from './FeaturePanel'
 import { useActionQueue, useLocalStorageState, useOnlineStatus, usePrefersReducedMotion, useSessionWarning } from './hooks'
 import { clearFeatureCache, normalizeError, readJson, STORAGE_KEYS, writeJsonStrict } from './utils'
 
@@ -229,6 +233,49 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => notify(normalizeError(error), 'error'))
   }, [notify])
 
+  const refreshCurrentPage = useCallback(() => {
+    window.dispatchEvent(new Event('ll_hotel:refresh'))
+  }, [])
+
+  const commands = useMemo(
+    () => portalCommands(refreshCurrentPage, clearPortalState),
+    [refreshCurrentPage, clearPortalState],
+  )
+
+  /* Global shortcuts and command events make the documented utilities reachable. */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const typing = Boolean(
+        target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable),
+      )
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPaletteOpen((current) => !current)
+        return
+      }
+      if (typing || paletteOpen || shortcutsOpen || featuresOpen) return
+      if (event.key === '?') {
+        event.preventDefault()
+        setShortcutsOpen(true)
+        return
+      }
+      if (event.key.toLowerCase() === 'r' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        refreshCurrentPage()
+      }
+    }
+    const onShortcuts = () => setShortcutsOpen(true)
+    const onNotifications = () => setNotificationsOpen(true)
+    document.addEventListener('keydown', onKeyDown)
+    window.addEventListener('ll_hotel:shortcuts', onShortcuts)
+    window.addEventListener('ll_hotel:notifications', onNotifications)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('ll_hotel:shortcuts', onShortcuts)
+      window.removeEventListener('ll_hotel:notifications', onNotifications)
+    }
+  }, [featuresOpen, paletteOpen, refreshCurrentPage, shortcutsOpen])
+
   const value = useMemo<FeatureContextValue>(
     () => ({
       paletteOpen,
@@ -312,6 +359,15 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
       <OfflineBanner />
       <SessionExpiryBanner onRefresh={checkSession} onSignOut={clearPortalState} />
       {children}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        commands={commands}
+      />
+      <ShortcutHelpDialog />
+      {featuresOpen ? (
+        <FeatureGuidePanel variant="dialog" onClose={() => setFeaturesOpen(false)} />
+      ) : null}
       <BackToTop />
       <ConfirmDialog />
       <ToastStack />

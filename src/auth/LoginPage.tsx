@@ -31,12 +31,12 @@ import {
 } from '../features/feature-pack/components'
 import { useDebouncedValue, useDraft, useFieldValidation, useSubmitOnce } from '../features/feature-pack/hooks'
 import {
+  associationStatusLabel,
   assertHotelClientType,
   friendlyRole,
   lastRememberedLaundry,
   normalizeError,
   orderChoices,
-  rememberLaundry,
   stepStatus,
 } from '../features/feature-pack/utils'
 
@@ -68,9 +68,8 @@ export function LoginPage() {
   const { run: attempt, pending } = useSubmitOnce(async (laundryId?: string) => {
     setError(null)
     try {
+      // AuthContext owns session persistence and the signed-in notification.
       await signIn({ username, password, laundryId })
-      if (laundryId) rememberLaundry(laundryId)
-      notify('Signed in to your hotel workspace.')
     } catch (caught) {
       if (caught instanceof LaundryChoiceRequired) {
         setChoices(caught.laundries)
@@ -111,7 +110,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="auth-layout">
+    <main className="auth-layout" id="main-content" tabIndex={-1}>
       <div className="auth-frame">
         <AuthVisual />
 
@@ -142,28 +141,33 @@ export function LoginPage() {
               </label>
               <div className="choice-list">
                 {orderedChoices.map((choice) => {
-                  const suspended = choice.status.toUpperCase() !== 'ACTIVE'
+                  const blocked = Boolean(choice.status) && choice.status.toUpperCase() !== 'ACTIVE'
+                  const roleLabel = choice.role_id ? friendlyRole(choice.role_id) : 'Role not supplied'
                   return (
                     <button
                       key={`${choice.laundry_id}-${choice.client_name}`}
                       type="button"
-                      disabled={pending || suspended}
+                      disabled={pending || blocked}
                       onClick={() => void attempt(choice.laundry_id)}
                       className="choice-button"
-                      title={suspended ? 'This association is suspended. Choose an active one.' : `Sign in as ${friendlyRole(choice.role_id)}`}
+                      title={
+                        blocked
+                          ? `${associationStatusLabel(choice.status)} — choose an active association.`
+                          : `Sign in${choice.role_id ? ` as ${friendlyRole(choice.role_id)}` : ''}`
+                      }
                     >
                       <span className="flex items-center gap-2">
                         <Building2 size={16} className="text-accent" aria-hidden="true" />
                         <span>
                           <span className="block font-medium">{choice.laundry_name || choice.laundry_id}</span>
                           <span className="block text-xs text-slate-400">
-                            {choice.client_name || 'Hotel account'} · {friendlyRole(choice.role_id)}
+                            {choice.client_name || 'Hotel account'} · {roleLabel}
                             {remembered === choice.laundry_id ? ' · last used' : ''}
                           </span>
                         </span>
                       </span>
-                      {suspended ? (
-                        <span className="chip chip-danger">Suspended</span>
+                      {blocked ? (
+                        <span className="chip chip-danger">{associationStatusLabel(choice.status)}</span>
                       ) : (
                         <ArrowRight size={15} aria-hidden="true" />
                       )}

@@ -41,7 +41,7 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="auth-layout">
+    <main className="auth-layout" id="main-content" tabIndex={-1}>
       <div className="auth-frame">
         <AuthVisual
           title="Access is managed, not improvised."
@@ -73,7 +73,7 @@ export function RegisterPage() {
 
             <CollapsibleSection title="Local password guidance (nothing is submitted)">
               <form onSubmit={handleCheck} className="auth-fields" noValidate>
-                <ErrorSummary errors={errors} title="Check the highlighted fields" />
+                <ErrorSummary errors={errors} anchorPrefix="fp-check-" title="Check the highlighted fields" />
                 <label className="block" htmlFor="fp-check-username">
                   <span className="field-label">
                     Username <RequiredMark />

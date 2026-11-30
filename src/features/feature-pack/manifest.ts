@@ -1,4 +1,4 @@
-/** The single source of truth for the 100 shipped portal features. */
+/** Catalogue of the portal's 100 frontend capabilities; backend support is tracked separately. */
 
 export type FeatureArea = 'shell' | 'auth' | 'tables' | 'data' | 'access' | 'utility'
 
