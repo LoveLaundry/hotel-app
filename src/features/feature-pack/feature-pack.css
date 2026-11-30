@@ -614,6 +614,7 @@ kbd {
 .fp-card dd { margin: 0; font-weight: 600; text-align: right; }
 .fp-skip-pagination { position: absolute; left: -9999px; }
 .fp-skip-pagination:focus { position: static; display: inline-block; margin-top: 0.6rem; font-size: 0.74rem; color: var(--brand-text); }
+.fp-skip-pagination--mobile { visibility: hidden; }
 .fp-table-footer { display: flex; gap: 1rem; font-size: 0.74rem; }
 
 .fp-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
@@ -703,6 +704,8 @@ kbd {
 @media (max-width: 720px) {
   .fp-table-viewport { display: none; }
   .fp-cards { display: grid; }
+  .fp-skip-pagination--desktop { visibility: hidden; }
+  .fp-skip-pagination--mobile { visibility: visible; }
   .fp-table-toolbar { align-items: stretch; }
   .fp-search { width: 100%; }
   .fp-toasts { bottom: 1rem; }

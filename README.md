@@ -8,6 +8,17 @@ it talks to the existing services and owns no data of its own.
 - **Sign-in:** `POST /client/auth/login`
 - **Session storage:** `ll_hotel_session` (namespaced — never shared with another app)
 
+## Current endpoints
+
+- Auth: `POST /client/auth/login`, `GET /client/auth/status`, `GET /client/auth/laundries`, `POST /client/auth/switch`
+- Overview: `GET /client-portal/summary`
+- Gate passes: `GET /client-portal/gate-passes`
+- Deliveries: `GET /client-portal/deliveries`
+- Invoices: `GET /client-portal/bills`, `GET /client-portal/bills/{bill_id}`
+- Optional identity links: `/i/{linen_id}` and `/i/{linen_id}/qr.svg` when `VITE_IDENTITY_API_URL` is configured
+
+Unsupported capabilities are listed in `BACKEND_DEPENDENCIES.md`. Screen copy and error states never invent data for them.
+
 ## Rules this app must keep
 
 1. The tenant comes from the JWT only, never from a URL, body or query string.

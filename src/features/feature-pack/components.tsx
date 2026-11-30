@@ -1081,7 +1081,7 @@ export function FeatureTable<T>({
                       key={id}
                       id={rowIndex === 0 ? `${namespace}-first-row` : undefined}
                       className={clsx(table.selected.has(id) && 'is-selected')}
-                      tabIndex={renderDetail ? 0 : undefined}
+                      tabIndex={renderDetail || rowIndex === 0 ? 0 : undefined}
                       onClick={(event) => {
                         if (!renderDetail || (event.target as HTMLElement).closest('input, button, a')) return
                         setDetailRow(row)
@@ -1117,11 +1117,16 @@ export function FeatureTable<T>({
           </div>
 
           <div className="fp-cards">
-            {pageRows.map((row) => {
+            {pageRows.map((row, cardIndex) => {
               const id = getRowId(row)
               const labelColumns = visibleColumns.filter((column) => column.cardLabel)
               return (
-                <article key={id} className={clsx('fp-card', table.selected.has(id) && 'is-selected')}>
+                <article
+                  key={id}
+                  id={cardIndex === 0 ? `${namespace}-first-card` : undefined}
+                  className={clsx('fp-card', table.selected.has(id) && 'is-selected')}
+                  tabIndex={cardIndex === 0 ? 0 : undefined}
+                >
                   <div className="fp-card-head">
                     <label className="fp-card-select">
                       <input type="checkbox" checked={table.selected.has(id)} onChange={() => table.toggleRow(id)} aria-label={`Select row ${id}`} />
@@ -1149,12 +1154,17 @@ export function FeatureTable<T>({
             })}
           </div>
 
-          <a className="fp-skip-pagination" href={`#${namespace}-first-row`}>
+          <a className="fp-skip-pagination fp-skip-pagination--desktop" href={`#${namespace}-first-row`}>
+            Skip pagination
+          </a>
+          <a className="fp-skip-pagination fp-skip-pagination--mobile" href={`#${namespace}-first-card`}>
             Skip pagination
           </a>
           <div className="pagination">
             <span>
-              Showing {range.start}–{range.end} of {(serverPagination?.total ?? sorted.length).toLocaleString('en-LK')} {caption.toLowerCase()}
+              {serverPagination
+                ? `Showing ${sorted.length.toLocaleString('en-LK')} visible on page ${safePage + 1} of ${pageCount} (${serverPagination.total.toLocaleString('en-LK')} total) ${caption.toLowerCase()}`
+                : `Showing ${range.start.toLocaleString('en-LK')}–${range.end.toLocaleString('en-LK')} of ${sorted.length.toLocaleString('en-LK')} ${caption.toLowerCase()}`}
               {!online ? ' · offline copy' : ''}
             </span>
             <div className="pagination-actions">

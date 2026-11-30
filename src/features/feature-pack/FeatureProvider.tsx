@@ -234,8 +234,18 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
   }, [notify])
 
   const refreshCurrentPage = useCallback(() => {
-    window.dispatchEvent(new Event('ll_hotel:refresh'))
-  }, [])
+    const run = () => window.dispatchEvent(new Event('ll_hotel:refresh'))
+    if (!online) {
+      enqueue({
+        id: `refresh:${location.pathname}`,
+        label: `Refresh ${localNavigationLabel(location.pathname)}`,
+        run,
+      })
+      notify('Offline — refresh queued until you reconnect.', 'info')
+      return
+    }
+    run()
+  }, [enqueue, location.pathname, notify, online])
 
   const commands = useMemo(
     () => portalCommands(refreshCurrentPage, clearPortalState),

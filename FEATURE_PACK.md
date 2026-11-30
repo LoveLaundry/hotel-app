@@ -82,8 +82,8 @@ A catalogue of 100 frontend capabilities implemented in this standalone hotel po
 78. **Semantic landmarks** — Header, nav, main, aside and footer landmarks wrap the portal shell. _(src/shell/AppShell.tsx)_
 79. **Accessible table captions** — Each FeatureTable renders a visually hidden caption naming its contents. _(src/features/feature-pack/components.tsx)_
 80. **Form error summary** — ErrorSummary links field errors to their inputs after submit or blur. _(src/features/feature-pack/components.tsx)_
-81. **Skip pagination link** — A “skip pagination” link returns keyboard focus to the first table row. _(src/features/feature-pack/components.tsx)_
-82. **Keyboard refresh/search shortcuts** — Press / to focus table search and R to refresh the current page data. _(src/features/feature-pack/components.tsx)_
+81. **Skip pagination link** — A “skip pagination” link returns keyboard focus to the first visible table row or mobile card. _(src/features/feature-pack/components.tsx)_
+82. **Keyboard refresh/search shortcuts** — Press / to focus table search and R to refresh the current page data. _(src/features/feature-pack/FeatureProvider.tsx)_
 83. **Normalize null items arrays** — normalizeItems converts null and wrapped list payloads into safe arrays. _(src/features/feature-pack/utils.ts)_
 84. **Aggregate nested items** — aggregateNestedItems totals nested line items and per-category pieces. _(src/features/feature-pack/utils.ts)_
 85. **Stale-while-revalidate cache** — useQuery serves cached data immediately and refreshes it in the background. _(src/api/hooks.ts)_

@@ -404,11 +404,10 @@ a {
 
 .mobile-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
-  overflow-x: auto;
   border-top: 1px solid var(--border);
   padding: 0.35rem 1rem;
-  scrollbar-width: none;
 }
 
 .mobile-nav::-webkit-scrollbar {
