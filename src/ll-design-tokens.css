@@ -32,6 +32,7 @@
   --bg: color-mix(in srgb, var(--ll-black) 4%, var(--ll-white));
   --canvas: var(--bg);
   --surface: var(--ll-white);
+  --surface-1: color-mix(in srgb, var(--ll-black) 2%, var(--ll-white));
   --surface-2: color-mix(in srgb, var(--ll-black) 6%, var(--ll-white));
   --surface-3: color-mix(in srgb, var(--ll-black) 11%, var(--ll-white));
   --surface-hover: color-mix(in srgb, var(--ll-blue) 6%, var(--ll-white));
@@ -142,7 +143,7 @@
   --space-16: 64px;
 
   --sidebar-width: 248px;
-  --topbar-height: 60px;
+  --topbar-height: 52px;
   --control-height: 38px;
 
   /* ── 9. Radius / motion — restrained ─────────────────────────────────── */
@@ -151,7 +152,7 @@
   --radius: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-xl: 12px;
   --radius-pill: 999px;
 
   --duration-fast: 120ms;
@@ -182,6 +183,7 @@
   --bg: var(--ll-black);
   --canvas: var(--ll-black);
   --surface: color-mix(in srgb, var(--ll-white) 5%, var(--ll-black));
+  --surface-1: color-mix(in srgb, var(--ll-white) 8%, var(--ll-black));
   --surface-2: color-mix(in srgb, var(--ll-blue) 12%, var(--ll-black));
   --surface-3: color-mix(in srgb, var(--ll-blue) 20%, var(--ll-black));
   --surface-hover: color-mix(in srgb, var(--ll-blue) 18%, var(--ll-black));
