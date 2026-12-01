@@ -123,6 +123,11 @@ export function LoginPage() {
           </div>
 
           <StepIndicator steps={steps} current={choices ? 1 : 0} />
+          {!choices ? (
+            <p className="auth-step-hint">
+              If your account is linked to more than one laundry, you&apos;ll choose one after entering your credentials.
+            </p>
+          ) : null}
 
           {choices ? (
             <div className="auth-panel">
@@ -310,7 +315,7 @@ export function LoginPage() {
             </Link>
           </p>
           <div className="auth-company-credit"><BeyondCredit /></div>
-          {stepStatus(2, choices ? 1 : 0) === 'todo' ? <span className="sr-only">Laundry selection may be required.</span> : null}
+          {stepStatus(2, choices ? 1 : 0) === 'todo' ? <span className="sr-only">If your account is linked to multiple laundries, select one after entering your credentials.</span> : null}
         </div>
       </div>
     </main>

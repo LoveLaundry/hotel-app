@@ -1,28 +1,370 @@
-import { Link } from 'react-router-dom'
-import { Notice, PageHeader } from '../ui/kit'
+import { useCallback, useMemo, useState } from 'react'
+import { AlertTriangle, Camera, Check, Search, Shirt } from 'lucide-react'
+import { dataApi, errorMessage } from '../api/client'
+import { formatDate, formatNumber, useQuery } from '../api/hooks'
+import {
+  DataFreshness,
+  FeatureTable,
+  RefreshButton,
+  TruncatedText,
+} from '../features/feature-pack/components'
+import { TagCameraScanner } from '../components/TagCameraScanner'
+import { parseLinenTag } from '../features/linens/tag-parser'
+import { formatDateTime } from '../features/feature-pack/utils'
+import { Notice, PageHeader, Panel, StatusChip } from '../ui/kit'
 
-/**
- * Linen reads are not available with a client token yet. Keep the route so
- * bookmarks do not break, but show the real dependency instead of offering a
- * refresh/retry action that cannot succeed.
- */
+interface Linen {
+  id: string
+  linen_id: string
+  category?: string | null
+  item_type?: string | null
+  description?: string | null
+  size?: string | null
+  color?: string | null
+  department?: string | null
+  status?: string | null
+  condition?: string | null
+  wash_count?: number | null
+  last_scanned_date?: string | null
+}
+
+interface LinenEvent {
+  id: string
+  action: string
+  user?: string | null
+  actor_side?: string | null
+  from_status?: string | null
+  to_status: string
+  notes?: string | null
+  timestamp: string
+}
+
+interface LinenResponse {
+  total: number
+  items: Linen[]
+}
+
+type HotelAction = 'linen_out' | 'mark_missing' | 'mark_damaged'
+
+const ACTIONS: { action: HotelAction; label: string }[] = [
+  { action: 'linen_out', label: 'Record linen outbound' },
+  { action: 'mark_missing', label: 'Mark missing' },
+  { action: 'mark_damaged', label: 'Mark damaged' },
+]
+
+function actionLabel(action: string): string {
+  return ACTIONS.find((item) => item.action === action)?.label ?? action.replaceAll('_', ' ')
+}
+
 export function LinensPage() {
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(25)
+  const [rawTag, setRawTag] = useState('')
+  const [selected, setSelected] = useState<Linen | null>(null)
+  const [events, setEvents] = useState<LinenEvent[]>([])
+  const [notes, setNotes] = useState('')
+  const [tagBusy, setTagBusy] = useState(false)
+  const [actionBusy, setActionBusy] = useState<HotelAction | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<string | null>(null)
+
+  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const {
+    data,
+    error: listError,
+    loading,
+    updating,
+    lastUpdated,
+    truncated,
+    reload,
+  } = useQuery<LinenResponse>('/client-portal/linens', params)
+  const rows = data?.items ?? []
+  const total = data?.total ?? 0
+  const pagination = useMemo(
+    () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
+    [page, pageSize, total],
+  )
+
+  const selectTag = useCallback(async (value: string) => {
+    const code = parseLinenTag(value)
+    if (!code) {
+      setSelected(null)
+      setEvents([])
+      setError('That QR value is not a valid structured linen tag. Check the label or enter its full tag code.')
+      setFeedback(null)
+      return
+    }
+
+    setRawTag(code)
+    setTagBusy(true)
+    setError(null)
+    setFeedback(null)
+    setSelected(null)
+    setEvents([])
+    try {
+      const response = await dataApi.get<Linen>(`/client-portal/linens/${encodeURIComponent(code)}`)
+      setSelected(response.data)
+      try {
+        const history = await dataApi.get<{ items?: LinenEvent[] }>(
+          `/client-portal/linens/${encodeURIComponent(code)}/events`,
+          { params: { limit: 100 } },
+        )
+        setEvents(history.data.items ?? [])
+      } catch (historyError: unknown) {
+        setError(`Tag loaded, but scan history could not be refreshed: ${errorMessage(historyError)}`)
+      }
+    } catch (requestError: unknown) {
+      setError(errorMessage(requestError))
+    } finally {
+      setTagBusy(false)
+    }
+  }, [])
+
+  const onCameraCode = useCallback((value: string) => {
+    void selectTag(value)
+  }, [selectTag])
+
+  async function submitAction(action: HotelAction) {
+    if (!selected || actionBusy) return
+    setActionBusy(action)
+    setError(null)
+    setFeedback(null)
+    try {
+      const response = await dataApi.post<Linen>(
+        `/client-portal/linens/${encodeURIComponent(selected.linen_id)}/scan`,
+        { action, notes: notes.trim() || undefined },
+      )
+      setSelected(response.data)
+      setFeedback(`${actionLabel(action)} was recorded in the linen history.`)
+      reload()
+      try {
+        const history = await dataApi.get<{ items?: LinenEvent[] }>(
+          `/client-portal/linens/${encodeURIComponent(selected.linen_id)}/events`,
+          { params: { limit: 100 } },
+        )
+        setEvents(history.data.items ?? [])
+      } catch (historyError: unknown) {
+        setError(`The scan was recorded, but history could not be refreshed: ${errorMessage(historyError)}`)
+      }
+    } catch (requestError: unknown) {
+      setError(errorMessage(requestError))
+    } finally {
+      setActionBusy(null)
+    }
+  }
+
+  const columns = useMemo(() => [
+    {
+      key: 'tag',
+      label: 'Linen tag',
+      cardLabel: true,
+      render: (row: Linen) => (
+        <button type="button" className="link-button" onClick={() => void selectTag(row.linen_id)}>
+          <TruncatedText value={row.linen_id} max={22} />
+        </button>
+      ),
+      exportValue: (row: Linen) => row.linen_id,
+      sortValue: (row: Linen) => row.linen_id,
+    },
+    {
+      key: 'item',
+      label: 'Item',
+      render: (row: Linen) => row.item_type || row.category || '-',
+      exportValue: (row: Linen) => row.item_type || row.category || '',
+      sortValue: (row: Linen) => row.item_type || row.category || '',
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (row: Linen) => <StatusChip status={row.status || 'Unknown'} />,
+      exportValue: (row: Linen) => row.status || '',
+      sortValue: (row: Linen) => row.status || '',
+    },
+    {
+      key: 'last-scanned',
+      label: 'Last scan',
+      render: (row: Linen) => formatDate(row.last_scanned_date),
+      exportValue: (row: Linen) => row.last_scanned_date || '',
+      sortValue: (row: Linen) => row.last_scanned_date || '',
+    },
+  ], [selectTag])
+
   return (
     <>
       <PageHeader
-        title="Linen tags"
-        subtitle="Tag tracking is not available in this portal yet"
+        title="Linen tracking"
+        subtitle="Verify tagged linen and record hotel-side custody changes"
       />
-      <Notice tone="warning" title="Waiting for a client-scoped linen API">
-        Neither client-portal implementation exposes linen list or scan-history
-        reads for hotel accounts, so no tags or events are shown here. Gate
-        passes, deliveries and invoices are unaffected.
-      </Notice>
-      <div className="fp-page-actions">
-        <Link className="btn btn-secondary" to="/gate-passes">View gate passes</Link>
-        <Link className="btn btn-secondary" to="/deliveries">View deliveries</Link>
-        <Link className="btn btn-secondary" to="/invoices">View invoices</Link>
+
+      <div className="fp-table-toolbar fp-toolbar-separated">
+        <DataFreshness at={lastUpdated} loading={updating} />
+        <RefreshButton onRefresh={reload} label="Refresh linen list" />
       </div>
+
+      <Panel className="linen-workspace">
+        <div className="linen-workspace__heading">
+          <div>
+            <h2><Shirt aria-hidden="true" /> Scan or look up a linen tag</h2>
+            <p>Scan a QR label or enter its structured tag to check status and movement history.</p>
+          </div>
+        </div>
+
+        <div className="linen-scan-grid">
+          <TagCameraScanner onCode={onCameraCode} />
+          <div className="linen-lookup">
+            <form
+              className="linen-lookup__form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void selectTag(rawTag)
+              }}
+            >
+              <label htmlFor="linen-tag-input">Linen tag or QR value</label>
+              <div className="linen-lookup__controls">
+                <input
+                  id="linen-tag-input"
+                  className="field-input"
+                  value={rawTag}
+                  onChange={(event) => {
+                    setRawTag(event.target.value)
+                    setSelected(null)
+                    setEvents([])
+                    setError(null)
+                    setFeedback(null)
+                  }}
+                  placeholder="Example: BSG-A0001XL"
+                  autoComplete="off"
+                />
+                <button type="submit" className="btn btn-primary" disabled={tagBusy || !rawTag.trim()}>
+                  <Search aria-hidden="true" />
+                  {tagBusy ? 'Looking up…' : 'Look up'}
+                </button>
+              </div>
+            </form>
+
+            {error ? <Notice tone="danger" title="Unable to complete this request">{error}</Notice> : null}
+            {feedback ? <Notice tone="success" title="Scan recorded">{feedback}</Notice> : null}
+
+            {selected ? (
+              <section className="linen-tag-card" aria-label="Selected linen tag">
+                <div className="linen-tag-card__title">
+                  <div>
+                    <span className="linen-tag-card__eyebrow">Verified linen tag</span>
+                    <h3>{selected.linen_id}</h3>
+                  </div>
+                  <StatusChip status={selected.status || 'Unknown'} />
+                </div>
+                <dl className="linen-tag-card__details">
+                  <div><dt>Item</dt><dd>{selected.item_type || selected.category || '-'}</dd></div>
+                  <div><dt>Size / color</dt><dd>{[selected.size, selected.color].filter(Boolean).join(' / ') || '-'}</dd></div>
+                  <div><dt>Condition</dt><dd>{selected.condition || '-'}</dd></div>
+                  <div><dt>Wash count</dt><dd>{formatNumber(selected.wash_count)}</dd></div>
+                  <div><dt>Last scanned</dt><dd>{formatDate(selected.last_scanned_date)}</dd></div>
+                  {selected.department ? <div><dt>Department</dt><dd>{selected.department}</dd></div> : null}
+                </dl>
+
+                <label className="linen-notes" htmlFor="linen-action-notes">
+                  Scan note <span>Optional</span>
+                  <textarea
+                    id="linen-action-notes"
+                    className="field-input"
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    maxLength={500}
+                    rows={2}
+                    placeholder="Add context for the audit history"
+                  />
+                </label>
+
+                <div className="linen-actions" aria-label="Hotel-side linen actions">
+                  {ACTIONS.map(({ action, label }) => (
+                    <button
+                      key={action}
+                      type="button"
+                      className="btn btn-secondary"
+                      disabled={Boolean(actionBusy) || tagBusy}
+                      onClick={() => void submitAction(action)}
+                    >
+                      {action === 'linen_out' ? <Check aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
+                      {actionBusy === action ? 'Saving…' : label}
+                    </button>
+                  ))}
+                </div>
+                <p className="linen-action-hint">
+                  Laundry processing steps are intentionally unavailable in the hotel portal.
+                </p>
+              </section>
+            ) : (
+              <div className="linen-lookup__empty">
+                <Camera aria-hidden="true" />
+                <p>Scan or look up a tag to see its current status and hotel scan history.</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {selected ? (
+          <section className="linen-history" aria-labelledby="linen-history-title">
+            <div className="linen-history__heading">
+              <h3 id="linen-history-title">Movement history</h3>
+              <span>{events.length} recent event{events.length === 1 ? '' : 's'}</span>
+            </div>
+            {events.length ? (
+              <ol className="linen-history__list">
+                {events.map((event) => (
+                  <li key={event.id}>
+                    <span className="linen-history__marker" aria-hidden="true" />
+                    <div className="linen-history__event">
+                      <div><strong>{actionLabel(event.action)}</strong><time>{formatDateTime(event.timestamp)}</time></div>
+                      <p>{event.from_status || '-'} <span>to</span> {event.to_status}</p>
+                      {event.user || event.actor_side ? (
+                        <small>{[event.user, event.actor_side].filter(Boolean).join(' / ')}</small>
+                      ) : null}
+                      {event.notes ? <small>{event.notes}</small> : null}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="linen-history__empty">No movement events have been recorded for this tag.</p>
+            )}
+          </section>
+        ) : null}
+      </Panel>
+
+      {truncated ? (
+        <p className="fp-inline-warning" role="status">
+          Some linen records on this page were hidden because the response exceeded the safety limit.
+        </p>
+      ) : null}
+
+      <FeatureTable
+        namespace="hotel-linens"
+        caption="Linen tags"
+        rows={rows}
+        columns={columns}
+        loading={loading}
+        error={listError}
+        onRetry={reload}
+        serverPagination={pagination}
+        getRowId={(row) => row.id}
+        getStatus={(row) => row.status ?? ''}
+        getDate={(row) => row.last_scanned_date ?? ''}
+        searchText={(row) => [row.linen_id, row.category, row.item_type, row.description, row.status]}
+        detailTitle={(row) => `Linen tag ${row.linen_id}`}
+        renderDetail={(row) => (
+          <div className="fp-detail-grid">
+            <div><span>Tag</span><strong>{row.linen_id}</strong></div>
+            <div><span>Item</span><strong>{row.item_type || row.category || '-'}</strong></div>
+            <div><span>Description</span><strong>{row.description || '-'}</strong></div>
+            <div><span>Condition</span><strong>{row.condition || '-'}</strong></div>
+            <div><span>Department</span><strong>{row.department || '-'}</strong></div>
+            <div><span>Wash count</span><strong>{formatNumber(row.wash_count)}</strong></div>
+          </div>
+        )}
+        emptyTitle="No linen tags are available"
+        emptyDetail="Tags assigned to this hotel will appear here."
+      />
     </>
   )
 }
