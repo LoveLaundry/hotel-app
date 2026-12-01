@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, Building2, Info, ShieldCheck, Store, WashingMachine } from 'lucide-react'
 import { appConfig } from '../config/app'
 import { useAuth } from '../auth/AuthContext'
+import { BeyondCredit } from '../ui/BeyondCredit'
 
 export function AboutPage() {
   const { isAuthenticated } = useAuth()
@@ -65,6 +66,22 @@ export function AboutPage() {
             </div>
           </dl>
         </div>
+
+        <section className="about-company" aria-labelledby="about-company-title">
+          <BeyondCredit size="large" />
+          <div>
+            <h2 id="about-company-title">About BEYOND Software Creation</h2>
+            <p className="about-copy">
+              BEYOND Software Creation builds software and digital systems, including the LoveLaundry
+              operations platform.
+            </p>
+          </div>
+          <div className="about-creator">
+            <h3>About the creator</h3>
+            <p>T.D. Rasindu Dulshan Siriwardhana</p>
+            <span>Developer and Systems Architect</span>
+          </div>
+        </section>
 
         <div className="about-actions">
           <Link to={isAuthenticated ? '/' : '/login'} className="btn btn-primary">

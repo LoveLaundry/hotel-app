@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { appConfig } from '../config/app'
 import { Notice } from '../ui/kit'
+import { BeyondCredit } from '../ui/BeyondCredit'
 import { useAuth } from '../auth/AuthContext'
 import { ThemeSwitcher } from '../ll-theme'
 import { useFeatures } from '../features/feature-pack/context'
@@ -311,6 +312,7 @@ export function AppShell() {
               <Info aria-hidden="true" />
               About this portal
             </NavLink>
+            <BeyondCredit />
           </div>
         </footer>
       </div>

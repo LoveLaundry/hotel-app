@@ -16,6 +16,7 @@ import clsx from 'clsx'
 import { errorMessage } from '../api/client'
 import { appConfig } from '../config/app'
 import { AuthVisual } from '../ui/AuthVisual'
+import { BeyondCredit } from '../ui/BeyondCredit'
 import type { Association } from './associations'
 import { LaundryChoiceRequired, useAuth } from './AuthContext'
 import { useFeatures } from '../features/feature-pack/context'
@@ -308,6 +309,7 @@ export function LoginPage() {
               About this portal
             </Link>
           </p>
+          <div className="auth-company-credit"><BeyondCredit /></div>
           {stepStatus(2, choices ? 1 : 0) === 'todo' ? <span className="sr-only">Laundry selection may be required.</span> : null}
         </div>
       </div>

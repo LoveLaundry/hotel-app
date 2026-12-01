@@ -4,6 +4,7 @@ import { ArrowLeft, Info, ShieldAlert } from 'lucide-react'
 import clsx from 'clsx'
 import { appConfig } from '../config/app'
 import { AuthVisual } from '../ui/AuthVisual'
+import { BeyondCredit } from '../ui/BeyondCredit'
 import {
   CharCounter,
   CollapsibleSection,
@@ -151,6 +152,7 @@ export function RegisterPage() {
               About this portal
             </Link>
           </p>
+          <div className="auth-company-credit"><BeyondCredit /></div>
         </div>
       </div>
     </main>
