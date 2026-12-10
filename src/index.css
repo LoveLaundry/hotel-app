@@ -1944,12 +1944,123 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   background: var(--surface-2);
 }
 
+.linen-camera__stage {
+  position: relative;
+  min-width: 0;
+}
+
 .linen-camera__video {
   object-fit: cover;
 }
 
 .linen-camera__video[hidden] {
   display: none;
+}
+
+.linen-camera__viewfinder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.linen-camera__corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-color: rgba(255, 255, 255, 0.92);
+  border-style: solid;
+  border-width: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.linen-camera__corner--tl {
+  top: 14%;
+  left: 18%;
+  border-top-width: 3px;
+  border-left-width: 3px;
+  border-top-left-radius: 6px;
+}
+
+.linen-camera__corner--tr {
+  top: 14%;
+  right: 18%;
+  border-top-width: 3px;
+  border-right-width: 3px;
+  border-top-right-radius: 6px;
+}
+
+.linen-camera__corner--bl {
+  bottom: 14%;
+  left: 18%;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+  border-bottom-left-radius: 6px;
+}
+
+.linen-camera__corner--br {
+  bottom: 14%;
+  right: 18%;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+  border-bottom-right-radius: 6px;
+}
+
+.linen-camera__scanline {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 50%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--brand, #164b7a), transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--brand, #164b7a) 65%, transparent);
+  animation: linen-scanline 2.4s ease-in-out infinite;
+}
+
+@keyframes linen-scanline {
+  0%, 100% { transform: translateY(-46px); opacity: 0.55; }
+  50% { transform: translateY(46px); opacity: 1; }
+}
+
+.linen-camera__starting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  color: #fff;
+  font-size: 0.8rem;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.linen-camera__starting svg {
+  width: 22px;
+  height: 22px;
+}
+
+.linen-camera__last {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm, 8px);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.72rem;
+  backdrop-filter: blur(4px);
+}
+
+.linen-camera__last code {
+  font-family: ui-monospace, monospace;
+  color: var(--brand-soft, #bfdbfe);
 }
 
 .linen-camera__placeholder {
