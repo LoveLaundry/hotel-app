@@ -10,6 +10,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  ScanLine,
   Search,
   Shirt,
   Sparkles,
@@ -40,6 +41,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/': LayoutDashboard,
   '/gate-passes': Ticket,
   '/linens': Shirt,
+  '/scan': ScanLine,
   '/deliveries': Truck,
   '/invoices': FileText,
 }
