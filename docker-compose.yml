@@ -1,4 +1,16 @@
+name: hotel-app
+
 services:
-  app:
+  hotel-app:
     build: .
+    image: lovelaundry-hotel-app:latest
+    container_name: hotel-app
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
     restart: unless-stopped
+    networks:
+      - lovelaundry
+
+networks:
+  lovelaundry:
+    name: lovelaundry
