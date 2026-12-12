@@ -1,6 +1,17 @@
 /* ll-ui kit styles — shared component classes used by src/kit.tsx.
    Requires src/tokens.css (CSS custom properties) to be loaded first. */
 
+/* Keyframes live here too so the kit works standalone (examples package);
+   apps that already define identical keyframes are unaffected. */
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 
 /* ── Buttons and form controls ────────────────────────────────────────────── */
 .btn {
@@ -14,8 +25,20 @@
   padding: 0.45rem 0.8rem;
   font-size: 0.8rem;
   font-weight: 600;
+  letter-spacing: 0.005em;
   cursor: pointer;
-  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn svg {
@@ -30,10 +53,12 @@
 .btn-primary {
   background: var(--brand);
   color: var(--on-dark);
+  box-shadow: var(--shadow-xs);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--brand-hover);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary {
@@ -97,7 +122,20 @@
   padding: 0.5rem 0.7rem;
   font-size: 0.82rem;
   color: var(--text-primary);
-  transition: border-color 100ms ease, box-shadow 100ms ease;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.field-input:hover:not(:disabled):not(:focus) {
+  border-color: var(--border-strong);
+}
+
+.field-input:disabled {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .field-input::placeholder {
@@ -106,7 +144,7 @@
 
 .field-input:focus {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px var(--brand-soft);
+  box-shadow: 0 0 0 3px var(--brand-ring);
   outline: none;
 }
 
@@ -184,7 +222,9 @@
 .quick-link {
   color: var(--text-primary);
   text-decoration: none;
-  transition: border-color 100ms ease, background-color 100ms ease;
+  border-radius: var(--radius-xs);
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .quick-link:hover {
@@ -217,7 +257,16 @@
 .stat-card {
   border-radius: var(--radius);
   padding: 0.95rem 1rem;
+  transition: border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
   animation: slide-up 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.stat-card:hover {
+  border-color: var(--border-2);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 
 .stat-card:nth-child(1) { animation-delay: 20ms; }
@@ -330,6 +379,9 @@
   font-weight: 700;
   color: var(--text-muted);
   white-space: nowrap;
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
 }
 
 .chip::before {
@@ -397,12 +449,20 @@
   border-bottom: 0;
 }
 
+.data-table tbody tr {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
 .data-table tbody tr:hover {
   background: var(--surface-hover);
 }
 
 .data-table tbody tr.is-selected {
   background: var(--brand-soft);
+}
+
+.data-table td {
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .empty-row td {
@@ -418,6 +478,7 @@
   max-width: 100%;
   min-width: 0;
   border: 1px solid var(--info-border);
+  border-left-width: 3px;
   border-radius: var(--radius-xs);
   background: var(--info-soft);
   padding: 0.75rem 0.875rem;
@@ -425,6 +486,7 @@
   line-height: 1.5;
   color: var(--text-secondary);
   box-shadow: none;
+  animation: slide-up 180ms var(--ease-out) both;
 }
 
 .notice p {

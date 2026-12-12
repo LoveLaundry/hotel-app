@@ -237,11 +237,28 @@ const STATUS_TONE: Record<string, string> = {
   SCANNED: 'chip chip-positive',
   DAMAGED: 'chip chip-danger',
   MISSING: 'chip chip-danger',
+  // Linen lifecycle statuses.
+  IN_STOCK: 'chip chip-positive',
+  AT_CLIENT: 'chip',
+  COLLECTED: 'chip chip-warning',
+  AT_LAUNDRY: 'chip chip-warning',
+  WASHING: 'chip chip-warning',
+  DRYING: 'chip chip-warning',
+  PRESSING: 'chip chip-warning',
+  READY: 'chip chip-positive',
+  RETIRED: 'chip',
+}
+
+/** `PARTIALLY_DELIVERED` -> `Partially Delivered`; unknown values pass through
+ * humanised rather than shouting in caps. */
+function statusLabel(status: string): string {
+  const words = status.replaceAll('_', ' ').toLowerCase()
+  return words.replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
 export function StatusChip({ status }: { status: string | null | undefined }) {
   const value = (status ?? '').toUpperCase()
-  return <span className={STATUS_TONE[value] ?? 'chip'}>{value.replaceAll('_', ' ') || '—'}</span>
+  return <span className={STATUS_TONE[value] ?? 'chip'}>{statusLabel(value) || '—'}</span>
 }
 
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
