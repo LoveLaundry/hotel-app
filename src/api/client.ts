@@ -61,6 +61,7 @@ const shared = {
   // create a second association switch or duplicate any portal-side action.
   idempotency: true,
   makeIdempotencyKey: createIdempotencyKey,
+  withCredentials: true,
 } as const
 
 /** Sign-in, session status, and hotel client auth. */
