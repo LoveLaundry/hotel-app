@@ -119,3 +119,16 @@ Validation: `npm run build` and `npm test` (10 pure-logic test cases).
   under every theme via an `html:root[data-contrast='high']` compatibility block.
 - Verified locally: `npm run build` (`tsc --noEmit` + Vite) and `npm test` (**10/10 passed**).
   Node 20.16 is below Vite 8's recommended 20.19+, so the build prints an engine warning only.
+
+## Phase 5 additions — client-portal depth
+
+Features added on top of the 100-item catalogue; they consume the new bill-service client-portal endpoints.
+
+- **Server-side list filters** — Gate passes, deliveries and invoices send `q`, `date_from`, `date_to`, `sort` and `order` to the API via a shared `ServerFilters` bar and `serverParams` builder; the client-side table filter is labelled page-local where it still applies. _(src/features/feature-pack/ServerFilters.tsx, src/api/serverParams.ts)_
+- **Invoice payment history** — Invoice detail renders the `payments` array returned by `GET /client-portal/bills/{id}`. _(src/pages/InvoicesPage.tsx)_
+- **Invoice dispute flow** — Invoices can be disputed via `POST /client-portal/bills/{id}/dispute`; status is tracked through `GET /client-portal/disputes`. _(src/pages/InvoicesPage.tsx)_
+- **Notifications inbox** — `/notifications` page renders the client-authorized `GET /client-portal/notifications` feed; the shell bell links to it. _(src/pages/NotificationsPage.tsx, src/shell/AppShell.tsx)_
+- **Linen tags and scan history** — Linens page lists client linens, opens per-linen scan-event history, and records scans via `POST /client-portal/linens/{code}/scan`. _(src/pages/LinensPage.tsx, src/features/linens/)_
+- **Shared API client** — `src/api/client.ts` is built on the vendored `ll_web` `createApiClient` factory (token attach, 401 teardown, opt-in idempotent-write retry keys) shared with shop-app and quotations-ui. _(src/ll_web/, ../ll_web/)_
+
+Validation: `npm run build` and `npm test` pass on this checkout.

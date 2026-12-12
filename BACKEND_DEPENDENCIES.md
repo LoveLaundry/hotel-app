@@ -6,11 +6,16 @@ This file records what the deployed hotel portal can call today. The UI does not
 
 - `POST /client/auth/login`, `GET /client/auth/status`, `GET /client/auth/laundries`, `POST /client/auth/switch`
 - `GET /client-portal/summary`
-- `GET /client-portal/gate-passes` (`status`, `skip`, `limit`)
-- `GET /client-portal/deliveries` (`status`, `skip`, `limit`)
-- `GET /client-portal/bills` (`payment_status`, `skip`, `limit`)
-- `GET /client-portal/bills/{bill_id}`
-- Optional public identity links only when `VITE_IDENTITY_API_URL` is configured: `/i/{linen_id}` and `/i/{linen_id}/qr.svg`
+- `GET /client-portal/gate-passes` (`status`, `q`, `date_from`, `date_to`, `sort`, `order`, `skip`, `limit`)
+- `GET /client-portal/deliveries` (`status`, `q`, `date_from`, `date_to`, `sort`, `order`, `skip`, `limit`)
+- `GET /client-portal/bills` (`payment_status`, `q`, `date_from`, `date_to`, `sort`, `order`, `skip`, `limit`)
+- `GET /client-portal/bills/{bill_id}` — includes the bill's `payments` array
+- `POST /client-portal/bills/{bill_id}/dispute` — opens an invoice dispute (idempotent via `X-Idempotency-Key`)
+- `GET /client-portal/disputes`, `GET /client-portal/disputes/{dispute_id}` — dispute status
+- `GET /client-portal/notifications` — client-authorized notification feed
+- `GET /client-portal/linens`, `GET /client-portal/linens/{linen_code}`,
+  `GET /client-portal/linens/{linen_code}/events`, `POST /client-portal/linens/{linen_code}/scan`
+- `GET /api/i/{linen_id}` and `GET /api/i/{linen_id}/qr.svg` — public linen identity pages/QR (proxied by the app's API base)
 
 `GET /client-portal/bills` and its detail response do not include a currency field, so invoice amounts use the default LKR formatting.
 
@@ -20,13 +25,8 @@ These need backend or authentication changes before a UI can be honest about the
 
 | Capability | Missing dependency |
 |---|---|
-| Linen tag list and scan history | No client-scoped `GET /client-portal/linens` or `GET /client-portal/linens/{code}/events` exists in either client-portal implementation. The Linen Tags route keeps a retryable error state rather than showing invented rows. |
-| Server-side search/date/sort on lists | Only `status`, `skip` and `limit` are documented for hotel lists. Search, date range and sorting are labelled as page-local. |
-| Paying, disputing or creating invoices/gate passes/deliveries | No client write endpoint exists; client tokens have no staff capabilities. |
-| Quotation/contract/price-list management, tag minting, scan writes | Staff-only services reject client tokens. |
+| Paying invoices from the hotel portal | Client tokens have no bill-payment write endpoint; payments are recorded by staff in bill-service. The portal shows payment history read-only. |
+| Quotation/contract/price-list management, tag minting | Staff-only services reject client tokens. |
 | User/access administration and staff reports | Staff-only services reject client tokens. |
-| Backend-backed notification inbox | Production has a staff/notification inbox; deployed client apps have no authorized client endpoint. The notification bell is derived from local sign-in, refresh and queue events only. |
-| Payment history on invoices | Detail responses do not include payment records. |
-| Live QR/links by default | `/api/i` is not proxied by the bundled nginx or Vercel configuration; links are rendered only with an explicit identity URL. |
 
 No records or actions are fabricated for these capabilities.
