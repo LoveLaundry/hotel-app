@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { clearSession, getToken, readSession, writeSession } from '../session'
+import { clearSession, expiresAtFromToken, readSession, writeSession } from '../session'
 import { createApiClient, errorStatus, normalizeError } from '../ll_web'
 import { createIdempotencyKey, isSafePortalPath } from '../features/feature-pack/utils'
 
@@ -10,23 +10,28 @@ export { errorStatus }
  * Client tokens live 12h. A 401 on a data call usually just means the token
  * aged out mid-shift — refresh it once and retry before declaring the session
  * dead. Single-flight so parallel queries share one refresh request.
+ *
+ * The refreshed JWT arrives in the response body AND as a fresh httpOnly
+ * cookie; only the decoded expiry is kept in localStorage — the token itself
+ * is never written to web storage.
  */
-let refreshInFlight: Promise<string | null> | null = null
+let refreshInFlight: Promise<boolean> | null = null
 
-function refreshClientToken(): Promise<string | null> {
+function refreshClientToken(): Promise<boolean> {
   refreshInFlight ??= (async () => {
     try {
       const response = await authApi.post('/client/auth/refresh')
       const token = String((response.data as { access_token?: unknown })?.access_token ?? '')
-      if (!token) return null
+      if (!token) return false
+      const expiresAt = expiresAtFromToken(token)
       const session = readSession()
       if (session) {
-        writeSession({ ...session, token })
-        window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { token } }))
+        writeSession({ ...session, expiresAt })
+        window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { expiresAt } }))
       }
-      return token
+      return true
     } catch {
-      return null
+      return false
     } finally {
       refreshInFlight = null
     }
@@ -47,7 +52,9 @@ function tearDownSession() {
 // refresh itself fails. Registered after createApiClient so it sees the 401
 // before any teardown runs.
 const shared = {
-  getToken,
+  // Always null: the credential is the httpOnly cookie, sent via
+  // withCredentials. No Bearer header is attached to requests.
+  getToken: () => null,
   isSafePath: isSafePortalPath,
   onUnauthorized: () => {},
   // Hotel writes are idempotent by design: a retry after a timeout must not
@@ -80,11 +87,11 @@ for (const instance of [authApi, dataApi]) {
 
       // A 401 on the refresh call itself means the session is truly gone.
       if (status === 401 && config && !url.includes('/client/auth/refresh') && !(config as { __retried?: boolean }).__retried) {
-        const token = await refreshClientToken()
-        if (token) {
+        const refreshed = await refreshClientToken()
+        if (refreshed) {
           ;(config as { __retried?: boolean }).__retried = true
-          config.headers = config.headers ?? {}
-          ;(config.headers as Record<string, string>).Authorization = `Bearer ${token}`
+          // The rotated cookie is already in the jar; the retry needs no
+          // Authorization header.
           return instance.request(config)
         }
       }

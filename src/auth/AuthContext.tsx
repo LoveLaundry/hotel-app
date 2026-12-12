@@ -4,7 +4,8 @@ import { authApi } from '../api/client'
 import { appConfig } from '../config/app'
 import {
   clearSession,
-  isExpired,
+  expiresAtFromToken,
+  isSessionExpired,
   readSession,
   writeSession,
   type Session,
@@ -89,7 +90,7 @@ function laundryChoicesFrom(error: unknown): Association[] | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(() => {
     const stored = readSession()
-    if (stored && isExpired(stored.token)) {
+    if (stored && isSessionExpired(stored)) {
       clearSession()
       return null
     }
@@ -102,12 +103,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reloadAssociations = useCallback(() => setAssociationsAttempt((current) => current + 1), [])
 
   const signOut = useCallback(() => {
+    // Best-effort: ask the API to clear the httpOnly session cookie too.
+    // Local state is cleared regardless of the outcome.
+    const path = appConfig.authKind === 'client' ? '/client/auth/logout' : '/auth/logout'
+    void authApi.post(path).catch(() => undefined)
     clearSession()
     clearFeatureCache()
     setSession(null)
     setLaundries([])
     setAssociationsError(null)
-    window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { token: undefined } }))
+    window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { expiresAt: undefined } }))
   }, [])
 
   // The global "exit safely" action owns navigation; auth only clears state.
@@ -151,12 +156,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('This account is not linked to a customer record. Contact your provider.')
     }
 
-    const next: Session = { token: String(data.access_token), user }
-    writeSession(next)
-    setSession(next)
+    // The JWT itself is never stored — it lives in the httpOnly cookie the
+    // login response just set. Only its expiry is kept for the UI countdown.
+    const next = { user, expiresAt: expiresAtFromToken(String(data.access_token ?? '')) }
+    setSession(writeSession(next))
     rememberLaundry(user.laundry)
     writeJson(STORAGE_KEYS.lastSignIn, { at: new Date().toISOString(), name: user.name })
-    window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { token: next.token } }))
+    window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { expiresAt: next.expiresAt } }))
     window.dispatchEvent(
       new CustomEvent('ll_hotel:notification', {
         detail: { title: 'Signed in', body: `Hotel account for ${user.clientName ?? user.laundry ?? 'your property'}.` },
@@ -167,10 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const switchLaundry = useCallback(async (laundryId: string) => {
     const next = await switchLaundryRequest(laundryId)
     clearFeatureCache()
-    writeSession(next)
-    setSession(next)
+    setSession(writeSession(next))
     rememberLaundry(next.user.laundry)
-    window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { token: next.token } }))
+    window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { expiresAt: next.expiresAt } }))
   }, [])
 
   // Which laundries this login can reach. Only clients can be associated with
@@ -199,7 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [session?.token, associationsAttempt])
+  }, [session?.sid, associationsAttempt])
 
   // Confirm the stored session is still valid server-side. A 401 clears it via
   // the interceptor; a 403 (suspended account) must also end the session.
@@ -215,9 +220,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-    // Run once per token, not on every render.
+    // Run once per login, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.token])
+  }, [session?.sid])
 
   const value = useMemo<AuthValue>(
     () => ({

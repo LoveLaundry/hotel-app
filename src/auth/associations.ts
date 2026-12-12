@@ -1,5 +1,5 @@
 import { authApi } from '../api/client'
-import type { Session, SessionUser } from '../session'
+import { expiresAtFromToken, type SessionDraft, type SessionUser } from '../session'
 import { assertHotelRole, isHotelRole, normalizeAssociations } from '../features/feature-pack/utils'
 
 /**
@@ -42,7 +42,7 @@ export async function loadAssociations(): Promise<Association[]> {
  * The server returns a **new** token rather than widening the old one, so the
  * previous laundry stops being readable the moment the session is replaced.
  */
-export async function switchLaundry(laundryId: string): Promise<Session> {
+export async function switchLaundry(laundryId: string): Promise<SessionDraft> {
   const { data } = await authApi.post('/client/auth/switch', { laundry_id: laundryId })
   const client = (data?.client ?? {}) as Record<string, unknown>
   const user: SessionUser = {
@@ -54,5 +54,6 @@ export async function switchLaundry(laundryId: string): Promise<Session> {
   if (!user.clientName) {
     throw new Error('That laundry did not return a customer record.')
   }
-  return { token: String(data.access_token), user }
+  // The rotated JWT is in the httpOnly cookie; only its expiry is kept.
+  return { user, expiresAt: expiresAtFromToken(String(data.access_token ?? '')) }
 }

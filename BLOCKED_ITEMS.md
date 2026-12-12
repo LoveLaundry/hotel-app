@@ -2,24 +2,22 @@
 
 ## Phase 4, item 24 — httpOnly cookie session migration
 
-**Status:** blocked — requires backend work.
+**Status:** RESOLVED (2026-12-12).
 
-The session token is stored in `localStorage` (`src/session.ts`). The auth
-backends (user-service `account_auth` login/refresh, bill-service client-portal
-token endpoints) return `access_token` in the JSON response body and never set
-an httpOnly cookie, and none of the services accept cookie-based credentials.
+user-service now sets an httpOnly `ll_session` cookie (SameSite=Lax, Secure on
+HTTPS) on `/auth/login`, `/auth/bootstrap`, `/auth/refresh`,
+`/client/auth/login`, `/client/auth/switch`, `/client/auth/refresh`, and clears
+it on `/auth/logout` + `/client/auth/logout`. `get_current_user`,
+`get_client_session` (user-service) and `get_current_user`, `get_current_client`
+(bill-service) accept the cookie as a Bearer alternative via
+`ll_common.auth.token_from_source`; Bearer still works for non-browser clients.
 
-Moving the session to httpOnly cookies requires, at minimum:
+Both apps no longer store the JWT: `session.ts` keeps only `{ sid, user,
+expiresAt }` (with one-time migration of legacy token sessions), the shared
+`ll_web` client sends `withCredentials: true`, and sign-out calls the logout
+endpoint. CSP remains in `nginx/default.conf` + `vercel.json` as defence in
+depth.
 
-- user-service + bill-service: set `Set-Cookie` (httpOnly, Secure, SameSite)
-  on login/refresh and accept the cookie in `get_current_user`.
-- CORS `allow_credentials=True` with an exact origin allowlist on every service
-  the apps call (already partially in place via `resolve_origins`).
-- Frontend: stop reading the token from `localStorage`; rely on `credentials:
-  'include'` / axios `withCredentials`.
-
-**Mitigation already applied:** strict CSP (`script-src 'self'` + sha256 hash)
-in `nginx/default.conf` and `vercel.json` headers for both apps.
-
-**Needed to unblock:** a decision to implement cookie auth in user-service and
-bill-service (cross-repo change), or acceptance of the documented XSS risk.
+**Deploy note:** cookie auth only works when the API is reached same-origin
+(nginx `/api/user`, `/api/bills` proxies) or from an allowlisted CORS origin —
+both already configured. `SESSION_COOKIE_SECURE=auto` handles http dev.

@@ -86,3 +86,12 @@ test('GET requests carry no idempotency key', async () => {
   await dataApi.get('/read-only')
   assert.equal(sent[0].headers['X-Idempotency-Key'], undefined)
 })
+
+test('requests send cookies cross-origin and never attach a Bearer token', async () => {
+  // The session JWT lives in an httpOnly cookie; the client must not put a
+  // token in web storage or on the Authorization header.
+  assert.equal(dataApi.defaults.withCredentials, true)
+  sent.length = 0
+  await dataApi.get('/cookie-auth')
+  assert.equal(sent[0].headers['Authorization'], undefined)
+})

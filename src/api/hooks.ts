@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { dataApi, errorStatus, errorMessage } from './client'
-import { readSession } from '../session'
+import { readSession, sessionScope } from '../session'
 import { useOnlineStatus } from '../features/feature-pack/hooks'
 import {
   backoffDelay,
@@ -66,9 +66,9 @@ function wait(ms: number): Promise<void> {
  * includes the path so two resources with the same params never share data.
  */
 export function useQuery<T>(path: string, params?: Params): QueryResult<T> {
-  const token = readSession()?.token ?? ''
+  const sid = sessionScope()
   const laundry = readSession()?.user.laundry ?? ''
-  const scope = useMemo(() => hashString(`${token}|${laundry}`), [token, laundry])
+  const scope = useMemo(() => hashString(`${sid}|${laundry}`), [sid, laundry])
   const key = useMemo(() => cacheKey(scope, path, params), [scope, path, params])
   const online = useOnlineStatus()
   const cached = useMemo(() => readCache<CachedPayload>(key), [key])

@@ -92,6 +92,10 @@ export function createApiClient(baseURL: string, options: ApiClientOptions): Axi
     baseURL,
     timeout: 15000,
     headers: { 'Content-Type': 'application/json' },
+    // The session JWT lives in an httpOnly cookie; cross-origin calls (dev
+    // servers, preview deploys) must opt in to sending it. Same-origin
+    // production traffic is unaffected.
+    withCredentials: true,
     ...(options.config ?? {}),
   })
   const makeKey = options.makeIdempotencyKey ?? defaultKey
