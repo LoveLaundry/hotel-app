@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Info, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Info, ShieldAlert } from 'lucide-react'
 import clsx from 'clsx'
 import { appConfig } from '../config/app'
 import { AuthVisual } from '../ui/AuthVisual'
@@ -21,6 +21,7 @@ export function RegisterPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [showPasswords, setShowPasswords] = useState(false)
   const [checked, setChecked] = useState(false)
   const validation = useFieldValidation('check')
   const confirmError = confirm && confirm !== password ? 'The two passwords do not match.' : ''
@@ -91,44 +92,73 @@ export function RegisterPage() {
                     }}
                     autoComplete="username"
                     placeholder="Example: hotel.reception"
+                    aria-invalid={Boolean(checked && validation.errors.username)}
+                    aria-describedby={checked && validation.errors.username ? 'fp-check-username-error' : undefined}
                   />
+                  <span className="fp-field-error" id="fp-check-username-error">{checked ? validation.errors.username : ''}</span>
                 </label>
 
                 <label className="block" htmlFor="fp-check-password">
                   <span className="field-label">Candidate password <RequiredMark /></span>
-                  <input
-                    id="fp-check-password"
-                    type="password"
-                    className={clsx('field-input', checked && validation.errors.password && 'is-invalid')}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    onBlur={() => {
-                      validation.markTouched('password')
-                      validation.validateField('password', { username, password })
-                    }}
-                    autoComplete="new-password"
-                    placeholder="At least 10 characters"
-                  />
+                  <span className="input-with-icon">
+                    <input
+                      id="fp-check-password"
+                      type={showPasswords ? 'text' : 'password'}
+                      className={clsx('field-input', checked && validation.errors.password && 'is-invalid')}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      onBlur={() => {
+                        validation.markTouched('password')
+                        validation.validateField('password', { username, password })
+                      }}
+                      autoComplete="new-password"
+                      placeholder="At least 10 characters"
+                      aria-invalid={Boolean(checked && validation.errors.password)}
+                      aria-describedby={checked && validation.errors.password ? 'fp-check-password-error' : undefined}
+                    />
+                    <button
+                      type="button"
+                      className="fp-password-toggle"
+                      onClick={() => setShowPasswords((current) => !current)}
+                      aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
+                      aria-pressed={showPasswords}
+                    >
+                      {showPasswords ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                    </button>
+                  </span>
                   <span className="flex items-center justify-between">
                     <PasswordStrengthMeter value={password} />
                     <CharCounter value={password} max={80} />
                   </span>
-                  <span className="fp-field-error">{checked ? validation.errors.password : ''}</span>
+                  <span className="fp-field-error" id="fp-check-password-error">{checked ? validation.errors.password : ''}</span>
                 </label>
 
                 <label className="block" htmlFor="fp-check-confirm">
                   <span className="field-label">Confirm password <RequiredMark /></span>
-                  <input
-                    id="fp-check-confirm"
-                    type="password"
-                    className={clsx('field-input', checked && confirmError && 'is-invalid')}
-                    value={confirm}
-                    onChange={(event) => setConfirm(event.target.value)}
-                    onBlur={() => setChecked(true)}
-                    autoComplete="new-password"
-                    placeholder="Repeat the password"
-                  />
-                  <span className="fp-field-error">{checked ? confirmError : ''}</span>
+                  <span className="input-with-icon">
+                    <input
+                      id="fp-check-confirm"
+                      type={showPasswords ? 'text' : 'password'}
+                      className={clsx('field-input', checked && confirmError && 'is-invalid')}
+                      value={confirm}
+                      onChange={(event) => setConfirm(event.target.value)}
+                      onBlur={() => setChecked(true)}
+                      autoComplete="new-password"
+                      placeholder="Repeat the password"
+                      aria-invalid={Boolean(checked && confirmError)}
+                      aria-describedby={checked && confirmError ? 'fp-check-confirm-error' : undefined}
+                    />
+                    <button
+                      type="button"
+                      className="fp-password-toggle"
+                      onClick={() => setShowPasswords((current) => !current)}
+                      aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
+                      aria-pressed={showPasswords}
+                    >
+                      {showPasswords ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                    </button>
+                  </span>
+                  <span className="fp-field-error" id="fp-check-confirm-error">{checked ? confirmError : ''}</span>
                 </label>
 
                 <button type="submit" disabled={!canCheck} className="btn btn-secondary btn-block">

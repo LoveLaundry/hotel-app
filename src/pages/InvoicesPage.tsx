@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Printer } from 'lucide-react'
 import { dataApi, idempotentWrite } from '../api/client'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { aggregateNestedItems, formatNumber, normalizeItems } from '../features/feature-pack/utils'
@@ -200,6 +200,12 @@ function InvoiceDetailBody({ id }: { id: string }) {
     <StateBox loading={loading} error={error} onRetry={reload}>
       {loading ? <SkeletonRows columns={2} rows={6} /> : data ? (
         <div className="fp-invoice-detail">
+          <div className="fp-invoice-detail__actions no-print">
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              <Printer aria-hidden="true" />
+              Print invoice
+            </button>
+          </div>
           <div className="fp-detail-grid">
             <div><span>Invoice</span><strong>{data.manual_bill_number || data.quotation_title || data.id}</strong></div>
             <div><span>Date</span><strong>{formatDate(data.created_at)}</strong></div>

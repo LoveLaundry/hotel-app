@@ -1916,6 +1916,19 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   margin: 0;
 }
 
+.linen-camera__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.linen-camera__device {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 .linen-camera__toolbar .btn,
 .linen-lookup__controls .btn,
 .linen-actions .btn {
