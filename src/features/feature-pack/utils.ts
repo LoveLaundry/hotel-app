@@ -25,7 +25,7 @@ export interface TableFilters {
   to?: string
 }
 
-export const HOTEL_ROLES = ['HOTEL_ADMIN', 'HOTEL_MANAGER'] as const
+export const HOTEL_ROLES = ['HOTEL_ADMIN', 'HOTEL_MANAGER', 'HOTEL_STAFF'] as const
 export type HotelRole = (typeof HOTEL_ROLES)[number]
 
 /** Roles that belong to the laundry/staff side and must never authorise this app. */
@@ -106,7 +106,8 @@ export function normalizeStatus(value: unknown, fallback = 'ACTIVE'): string {
 /** A HOTEL role is the only role shape this portal understands. */
 export function normalizeHotelRole(value: unknown): HotelRole {
   const role = stringValue(value).trim().toUpperCase()
-  return role === 'HOTEL_MANAGER' ? 'HOTEL_MANAGER' : 'HOTEL_ADMIN'
+  if (role === 'HOTEL_MANAGER' || role === 'HOTEL_STAFF') return role
+  return 'HOTEL_ADMIN'
 }
 
 export function isHotelRole(value: unknown): value is HotelRole {
@@ -132,7 +133,9 @@ export function friendlyRole(role: unknown): string {
   const value = stringValue(role).trim()
   if (!value) return 'Hotel account'
   if (!isHotelRole(value)) return value.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
-  return value === 'HOTEL_MANAGER' ? 'Hotel manager' : 'Hotel admin'
+  if (value === 'HOTEL_MANAGER') return 'Hotel manager'
+  if (value === 'HOTEL_STAFF') return 'Hotel staff'
+  return 'Hotel admin'
 }
 
 /**

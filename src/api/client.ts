@@ -1,11 +1,40 @@
-import { clearSession, getToken } from '../session'
+import axios from 'axios'
+import { clearSession, getToken, readSession, writeSession } from '../session'
 import { createApiClient, errorStatus, normalizeError } from '../ll_web'
 import { createIdempotencyKey, isSafePortalPath } from '../features/feature-pack/utils'
 
 export { idempotentWrite } from '../ll_web'
 export { errorStatus }
 
-function onUnauthorized() {
+/**
+ * Client tokens live 12h. A 401 on a data call usually just means the token
+ * aged out mid-shift — refresh it once and retry before declaring the session
+ * dead. Single-flight so parallel queries share one refresh request.
+ */
+let refreshInFlight: Promise<string | null> | null = null
+
+function refreshClientToken(): Promise<string | null> {
+  refreshInFlight ??= (async () => {
+    try {
+      const response = await authApi.post('/client/auth/refresh')
+      const token = String((response.data as { access_token?: unknown })?.access_token ?? '')
+      if (!token) return null
+      const session = readSession()
+      if (session) {
+        writeSession({ ...session, token })
+        window.dispatchEvent(new CustomEvent('ll_hotel:session', { detail: { token } }))
+      }
+      return token
+    } catch {
+      return null
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+
+function tearDownSession() {
   clearSession()
   window.dispatchEvent(new Event('ll_hotel:unauthorized'))
   if (!window.location.pathname.startsWith('/login')) {
@@ -13,10 +42,14 @@ function onUnauthorized() {
   }
 }
 
+// The shared client's built-in 401 handler is disabled here: this app retries
+// once with a refreshed token first, and only tears the session down when the
+// refresh itself fails. Registered after createApiClient so it sees the 401
+// before any teardown runs.
 const shared = {
   getToken,
   isSafePath: isSafePortalPath,
-  onUnauthorized,
+  onUnauthorized: () => {},
   // Hotel writes are idempotent by design: a retry after a timeout must not
   // create a second association switch or duplicate any portal-side action.
   idempotency: true,
@@ -36,6 +69,36 @@ export const dataApi = createApiClient(
   import.meta.env.VITE_BILL_API_URL ?? '/api/bills',
   { ...shared, config: { timeout: 15000 } },
 )
+
+for (const instance of [authApi, dataApi]) {
+  instance.interceptors.response.use(
+    (response) => response,
+    async (error: unknown) => {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      const config = axios.isAxiosError(error) ? error.config : undefined
+      const url = String(config?.url ?? '')
+
+      // A 401 on the refresh call itself means the session is truly gone.
+      if (status === 401 && config && !url.includes('/client/auth/refresh') && !(config as { __retried?: boolean }).__retried) {
+        const token = await refreshClientToken()
+        if (token) {
+          ;(config as { __retried?: boolean }).__retried = true
+          config.headers = config.headers ?? {}
+          ;(config.headers as Record<string, string>).Authorization = `Bearer ${token}`
+          return instance.request(config)
+        }
+      }
+
+      // Only 401 means "this session is gone". A 403 means the account exists
+      // but may not do this — dropping the session there would sign out a user
+      // for opening a page they were never allowed to see.
+      if (status === 401) {
+        tearDownSession()
+      }
+      return Promise.reject(error)
+    },
+  )
+}
 
 export function errorMessage(error: unknown): string {
   return normalizeError(error)

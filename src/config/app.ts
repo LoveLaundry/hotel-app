@@ -35,6 +35,12 @@ export const appConfig = {
       "blurb": "Your tagged linen, live status, and scan history per tag."
     },
     {
+      "path": "/scan",
+      "label": "Scan",
+      "endpoint": "GET /client-portal/linens/{id}",
+      "blurb": "Point the camera at a linen QR tag to look it up and record custody changes."
+    },
+    {
       "path": "/deliveries",
       "label": "Deliveries",
       "endpoint": "GET /client-portal/deliveries",
