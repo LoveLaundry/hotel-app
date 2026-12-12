@@ -4,9 +4,11 @@ import { authApi } from '../api/client'
 import { appConfig } from '../config/app'
 import {
   clearSession,
+  clearSessionNotice,
   expiresAtFromToken,
   isSessionExpired,
   readSession,
+  rememberSessionNotice,
   writeSession,
   type Session,
   type SessionUser,
@@ -157,6 +159,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // The JWT itself is never stored — it lives in the httpOnly cookie the
+    // login response just set. Prove the browser kept it before navigating:
+    // a dropped cookie (blocked cookies, a proxy that strips Set-Cookie) would
+    // otherwise bounce straight back here with no explanation.
+    try {
+      await authApi.get(appConfig.statusPath)
+    } catch (caught) {
+      const statusCode = (caught as { response?: { status?: number } })?.response?.status
+      if (statusCode === 401 || statusCode === 403) {
+        clearSession()
+        throw new Error(
+          'The server accepted this sign-in but the browser did not keep the session cookie. Allow cookies for this site, then try again.',
+        )
+      }
+      // A network blip should not reject valid credentials; the shell retries.
+    }
+    clearSessionNotice()
+
+    // The JWT itself is never stored — it lives in the httpOnly cookie the
     // login response just set. Only its expiry is kept for the UI countdown.
     const next = { user, expiresAt: expiresAtFromToken(String(data.access_token ?? '')) }
     setSession(writeSession(next))
@@ -215,7 +235,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .get(appConfig.statusPath)
       .catch((error: unknown) => {
         const status = (error as { response?: { status?: number } })?.response?.status
-        if (!cancelled && (status === 401 || status === 403)) signOut()
+        if (!cancelled && (status === 401 || status === 403)) {
+          rememberSessionNotice(
+            status === 403
+              ? 'This account is no longer allowed to sign in. Contact your administrator.'
+              : 'The session could not be confirmed by the server. The browser may not be keeping the session cookie.',
+          )
+          signOut()
+        }
       })
     return () => {
       cancelled = true
