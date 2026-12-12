@@ -45,6 +45,12 @@ export const appConfig = {
       "label": "Invoices",
       "endpoint": "GET /client-portal/bills",
       "blurb": "Invoices and their settlement status."
+    },
+    {
+      "path": "/notifications",
+      "label": "Notifications",
+      "endpoint": "GET /client-portal/notifications",
+      "blurb": "Outstanding invoices, ready collections and deliveries on the way."
     }
   ] as NavItem[],
 }

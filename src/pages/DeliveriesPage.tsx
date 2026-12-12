@@ -7,6 +7,7 @@ import {
   RefreshButton,
   TruncatedText,
 } from '../features/feature-pack/components'
+import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { PageHeader, StatusChip } from '../ui/kit'
 
 interface Delivery {
@@ -24,10 +25,30 @@ interface Response {
   items: Delivery[]
 }
 
+const STATUS_OPTIONS = [
+  { value: 'OUT_FOR_DELIVERY', label: 'Out for delivery' },
+  { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+const SORT_OPTIONS = [
+  { value: 'delivery_date', label: 'Delivery date' },
+  { value: 'status', label: 'Status' },
+  { value: 'delivered_by', label: 'Delivered by' },
+]
+
 export function DeliveriesPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const set = (patch: Parameters<typeof setFilter>[0]) => {
+    setFilter(patch)
+    setPage(0)
+  }
+  const params = useMemo(
+    () => serverListParams(settled, { skip: page * pageSize, limit: pageSize }),
+    [settled, page, pageSize],
+  )
   const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
     '/client-portal/deliveries',
     params,
@@ -50,6 +71,18 @@ export function DeliveriesPage() {
         <DataFreshness at={lastUpdated} loading={updating} />
         <RefreshButton onRefresh={reload} label="Refresh deliveries" />
       </div>
+
+      <ServerFiltersBar
+        filters={filters}
+        onChange={set}
+        statusOptions={STATUS_OPTIONS}
+        sortOptions={SORT_OPTIONS}
+      />
+      {isActive ? (
+        <p className="fp-filter-scope" role="note">
+          Filters are applied by the server across all records, not just this page.
+        </p>
+      ) : null}
 
       {truncated ? (
         <p className="fp-inline-warning" role="status">

@@ -9,6 +9,7 @@ import {
   TruncatedText,
 } from '../features/feature-pack/components'
 import { TagCameraScanner } from '../components/TagCameraScanner'
+import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { parseLinenTag } from '../features/linens/tag-parser'
 import { formatDateTime } from '../features/feature-pack/utils'
 import { Notice, PageHeader, Panel, StatusChip } from '../ui/kit'
@@ -56,9 +57,25 @@ function actionLabel(action: string): string {
   return ACTIONS.find((item) => item.action === action)?.label ?? action.replaceAll('_', ' ')
 }
 
+const LINEN_STATUS_OPTIONS = [
+  { value: 'IN_STOCK', label: 'In stock' },
+  { value: 'COLLECTED', label: 'Collected' },
+  { value: 'AT_LAUNDRY', label: 'At laundry' },
+  { value: 'WASHING', label: 'Washing' },
+  { value: 'READY', label: 'Ready' },
+  { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'MISSING', label: 'Missing' },
+  { value: 'DAMAGED', label: 'Damaged' },
+]
+
 export function LinensPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
+  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const set = (patch: Parameters<typeof setFilter>[0]) => {
+    setFilter(patch)
+    setPage(0)
+  }
   const [rawTag, setRawTag] = useState('')
   const [selected, setSelected] = useState<Linen | null>(null)
   const [events, setEvents] = useState<LinenEvent[]>([])
@@ -68,7 +85,15 @@ export function LinensPage() {
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
 
-  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const params = useMemo(
+    () =>
+      serverListParams(
+        settled,
+        { skip: page * pageSize, limit: pageSize },
+        { searchParam: 'search', dates: false, sort: false },
+      ),
+    [settled, page, pageSize],
+  )
   const {
     data,
     error: listError,
@@ -200,6 +225,19 @@ export function LinensPage() {
         <DataFreshness at={lastUpdated} loading={updating} />
         <RefreshButton onRefresh={reload} label="Refresh linen list" />
       </div>
+
+      <ServerFiltersBar
+        filters={filters}
+        onChange={set}
+        statusOptions={LINEN_STATUS_OPTIONS}
+        showDates={false}
+        showSort={false}
+      />
+      {isActive ? (
+        <p className="fp-filter-scope" role="note">
+          Filters are applied by the server across all records, not just this page.
+        </p>
+      ) : null}
 
       <Panel className="linen-workspace">
         <div className="linen-workspace__heading">

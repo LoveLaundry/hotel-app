@@ -604,7 +604,12 @@ export function SessionExpiryBanner({ onRefresh, onSignOut }: { onRefresh: () =>
   )
 }
 
-export function NotificationBell() {
+export function NotificationBell({
+  remote = [],
+}: {
+  /** Live notices from the server feed, merged below the local ones. */
+  remote?: { id: string; title: string; body: string; at: string }[]
+}) {
   const { notifications, unreadCount, notificationsOpen, setNotificationsOpen, markRead, markAllRead } = useFeatures()
   const trapRef = useFocusTrap<HTMLDivElement>(notificationsOpen)
   useEscape(notificationsOpen, () => setNotificationsOpen(false))
@@ -629,26 +634,47 @@ export function NotificationBell() {
                 <X aria-hidden="true" />
               </button>
             </div>
-            {notifications.length === 0 ? (
+            {notifications.length === 0 && remote.length === 0 ? (
               <p className="fp-muted">No notifications yet. Sign-in and refresh updates appear here.</p>
             ) : (
               <>
                 <div className="fp-dialog-actions">
+                  <Link className="link-button" to="/notifications" onClick={() => setNotificationsOpen(false)}>
+                    View all notifications
+                  </Link>
                   <button type="button" className="link-button" onClick={markAllRead}>
                     Mark all as read
                   </button>
                 </div>
-                <ul className="fp-notification-list">
-                  {notifications.map((item) => (
-                    <li key={item.id} className={clsx(!item.read && 'is-unread')}>
-                      <button type="button" onClick={() => markRead(item.id)}>
-                        <strong>{item.title}</strong>
-                        <span>{item.body}</span>
-                        <small>{formatDateTime(item.at)}</small>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                {remote.length > 0 ? (
+                  <>
+                    <p className="fp-muted fp-notification-group">From your laundry</p>
+                    <ul className="fp-notification-list">
+                      {remote.map((item) => (
+                        <li key={item.id}>
+                          <div>
+                            <strong>{item.title}</strong>
+                            <span>{item.body}</span>
+                            <small>{formatDateTime(item.at)}</small>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+                {notifications.length > 0 ? (
+                  <ul className="fp-notification-list">
+                    {notifications.map((item) => (
+                      <li key={item.id} className={clsx(!item.read && 'is-unread')}>
+                        <button type="button" onClick={() => markRead(item.id)}>
+                          <strong>{item.title}</strong>
+                          <span>{item.body}</span>
+                          <small>{formatDateTime(item.at)}</small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </>
             )}
           </div>
