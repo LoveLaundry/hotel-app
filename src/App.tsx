@@ -1,19 +1,53 @@
+import { Suspense, lazy, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { LoginPage } from './auth/LoginPage'
 import { RegisterPage } from './auth/RegisterPage'
 import { AppShell } from './shell/AppShell'
-import { OverviewPage } from './pages/OverviewPage'
-import { GatePassesPage } from './pages/GatePassesPage'
-import { LinensPage } from './pages/LinensPage'
-import { DeliveriesPage } from './pages/DeliveriesPage'
-import { InvoicesPage } from './pages/InvoicesPage'
-import { AboutPage } from './pages/AboutPage'
-import { NotFoundPage } from './pages/NotFoundPage'
-import { FeatureGuide } from './features/feature-pack/FeaturePanel'
 import { ErrorBoundary } from './features/feature-pack/components'
 import { FeatureProvider } from './features/feature-pack/FeatureProvider'
+
+// Route-level code splitting: pages load on demand so the initial bundle only
+// contains the shell, auth screens and router. Named exports are wrapped so
+// each lazy() resolves to a default component.
+const OverviewPage = lazy(() =>
+  import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })),
+)
+const GatePassesPage = lazy(() =>
+  import('./pages/GatePassesPage').then((m) => ({ default: m.GatePassesPage })),
+)
+const LinensPage = lazy(() =>
+  import('./pages/LinensPage').then((m) => ({ default: m.LinensPage })),
+)
+const DeliveriesPage = lazy(() =>
+  import('./pages/DeliveriesPage').then((m) => ({ default: m.DeliveriesPage })),
+)
+const InvoicesPage = lazy(() =>
+  import('./pages/InvoicesPage').then((m) => ({ default: m.InvoicesPage })),
+)
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })),
+)
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+)
+// FeatureGuide is already in the main chunk via FeatureProvider's dialog —
+// a lazy() here would be an ineffective dynamic import.
+import { FeatureGuide } from './features/feature-pack/FeaturePanel'
+
+function PageFallback() {
+  return (
+    <div className="state-box" role="status">
+      <div>
+        <span className="state-icon is-loading" aria-hidden="true">
+          <LoaderCircle />
+        </span>
+        <p className="state-box-text">Loading…</p>
+      </div>
+    </div>
+  )
+}
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -24,29 +58,31 @@ function Router() {
   const { isAuthenticated } = useAuth()
 
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />}
-      />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/about" element={<AboutPage />} />
-      <Route
-        element={
-          <RequireAuth>
-            <AppShell />
-          </RequireAuth>
-        }
-      >
-        <Route path="/" element={<OverviewPage />} />
-        <Route path="/gate-passes" element={<GatePassesPage />} />
-        <Route path="/linens" element={<LinensPage />} />
-        <Route path="/deliveries" element={<DeliveriesPage />} />
-        <Route path="/invoices" element={<InvoicesPage />} />
-        <Route path="/features" element={<FeatureGuide />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        <Route
+          path="/login"
+          element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />}
+        />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route
+          element={
+            <RequireAuth>
+              <AppShell />
+            </RequireAuth>
+          }
+        >
+          <Route path="/" element={<OverviewPage />} />
+          <Route path="/gate-passes" element={<GatePassesPage />} />
+          <Route path="/linens" element={<LinensPage />} />
+          <Route path="/deliveries" element={<DeliveriesPage />} />
+          <Route path="/invoices" element={<InvoicesPage />} />
+          <Route path="/features" element={<FeatureGuide />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }
 

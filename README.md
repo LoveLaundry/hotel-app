@@ -33,3 +33,12 @@ npm install
 npm run dev     # http://localhost:5175
 npm run build   # tsc --noEmit && vite build
 ```
+
+## Build-time environment
+
+Public `VITE_*` variables are inlined at build time (see `.env.example`).
+With no variables set the app uses the same-origin `/api/user` and
+`/api/bills` paths, which the nginx config and `vercel.json` rewrites proxy
+to the services — this is the correct production configuration. Set absolute
+service URLs only for local development against remote backends, and update
+the CSP `connect-src`/nginx allow-list if you do.
