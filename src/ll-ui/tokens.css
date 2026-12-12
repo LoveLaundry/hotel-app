@@ -3844,5 +3844,6 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
     --success-deep: #000000 !important;
   }
   html, body { background: #ffffff !important; color: #000000 !important; }
+  .no-print { display: none !important; }
 }
 /* LL_THEMES_END */

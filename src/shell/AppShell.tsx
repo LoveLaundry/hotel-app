@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
+  Bell,
   Building2,
   FileText,
   HelpCircle,
@@ -34,6 +35,8 @@ import {
   TruncatedText,
 } from '../features/feature-pack/components'
 import { useLocalStorageState, useScrolled } from '../features/feature-pack/hooks'
+import { useQuery } from '../api/hooks'
+import { promptForCameraPermission } from '../features/linens/camera-permission'
 import { associationStatusLabel, friendlyRole, normalizeAssociation, STORAGE_KEYS } from '../features/feature-pack/utils'
 import clsx from 'clsx'
 
@@ -44,6 +47,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/scan': ScanLine,
   '/deliveries': Truck,
   '/invoices': FileText,
+  '/notifications': Bell,
 }
 
 function isCurrent(pathname: string, path: string): boolean {
@@ -88,7 +92,15 @@ function NavList({
             className={({ isActive }) => clsx(linkClass, isActive && 'is-active')}
             aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
             title={collapsed ? item.label : undefined}
-            onClick={onNavigate}
+            onClick={() => {
+              // The scan screen needs the camera. Asking here keeps the
+              // getUserMedia call inside the navigation tap, which is the only
+              // way iOS Safari will show its permission prompt.
+              if (item.path === '/scan' && !isCurrent(pathname, item.path)) {
+                promptForCameraPermission()
+              }
+              onNavigate?.()
+            }}
           >
             <Icon aria-hidden="true" />
             {variant === 'sidebar' && collapsed ? (
@@ -118,6 +130,18 @@ export function AppShell() {
   const canSwitch = laundries.length > 1
   const choices = laundries.map(normalizeAssociation)
   const pageLabel = currentPageLabel(location.pathname)
+
+  // Live portal notices for the bell; failures leave the local feed intact.
+  const serverNotices = useQuery<{ items?: { type: string; ref_id: string; title: string; detail?: string | null; created_at?: string }[] }>(
+    '/client-portal/notifications',
+    { limit: 20 },
+  )
+  const remoteNotices = (serverNotices.data?.items ?? []).map((item) => ({
+    id: `srv-${item.type}-${item.ref_id}`,
+    title: item.title,
+    body: item.detail ?? '',
+    at: item.created_at ?? '',
+  }))
 
   // A route change always dismisses the mobile drawer, even for back/forward.
   useEffect(() => {
@@ -220,7 +244,7 @@ export function AppShell() {
               >
                 <Search aria-hidden="true" />
               </button>
-              <NotificationBell />
+              <NotificationBell remote={remoteNotices} />
               <button
                 type="button"
                 className="btn btn-ghost fp-icon-button fp-topbar-action"

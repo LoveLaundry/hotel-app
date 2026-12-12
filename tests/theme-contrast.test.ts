@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 
-const css = readFileSync(new URL('../src/ll-design-tokens.css', import.meta.url), 'utf8')
-const themeSource = readFileSync(new URL('../src/ll-theme.tsx', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../src/ll-ui/tokens.css', import.meta.url), 'utf8')
+const themeSource = readFileSync(new URL('../src/ll-ui/theme.tsx', import.meta.url), 'utf8')
 
 const themeIds = [...themeSource.matchAll(/\bid: '([^']+)'/g)].map((match) => match[1])
 const swatches = [

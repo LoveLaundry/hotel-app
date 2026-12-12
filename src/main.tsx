@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 // pack's responsive/readability CSS is imported by its provider and therefore
 // still lands last in the bundle.
 import './index.css'
-import './ll-design-tokens.css'
+import './ll-ui/tokens.css'
 import App from './App'
 import { ThemeProvider } from './ll-theme'
 

@@ -630,6 +630,7 @@ kbd {
 
 .fp-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
 .fp-detail-grid > div { border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--surface-2); padding: 0.55rem 0.65rem; }
+.fp-invoice-detail__actions { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
 .fp-detail-grid span { display: block; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-faint); }
 .fp-detail-grid strong { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: var(--text-primary); }
 .fp-detail-wide { grid-column: 1 / -1; }
@@ -959,13 +960,15 @@ kbd,
   .app-footer-inner { gap: 0.4rem; }
 }
 
-/* Comfortable touch targets at phone widths, independent of pointer type. */
-@media (max-width: 767px) {
-  :root body :where(button, a, [role='button']):not(.sr-only):not(.sr-only *) {
-    min-height: 40px;
+/* Comfortable touch targets at phone and tablet widths, independent of
+   pointer type. The shell switches to its compact navigation below 1024px,
+   so the same range gets full-size targets. */
+@media (max-width: 1023px) {
+  :root body :where(button, a, [role='button'], select):not(.sr-only):not(.sr-only *) {
+    min-height: 44px;
   }
-  :root body :where(button, [role='button']):not(.sr-only):not(.sr-only *) {
-    min-width: 40px;
+  :root body :where(button, [role='button'], select):not(.sr-only):not(.sr-only *) {
+    min-width: 44px;
   }
 }
 
@@ -1033,6 +1036,9 @@ kbd,
 .fp-table-wrap {
   width: 100%;
   max-width: 100%;
+  /* Contain absolutely-positioned descendants (e.g. sr-only labels) so they
+     scroll and clip with the table instead of widening the page. */
+  position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }

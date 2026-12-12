@@ -10,11 +10,15 @@ type LiveTagProps = {
 }
 
 /**
- * A tag identifier is always useful. The QR/live link is only rendered when a
- * deployment explicitly configures an identity endpoint; the bundled nginx and
- * Vercel configs do not proxy one, so guessing `/api/i` would produce dead links.
+ * A tag identifier is always useful. The QR/live link defaults to the
+ * same-origin `/api` prefix, which the shipped nginx and Vercel configs proxy
+ * to bill-service's `/api/i/{linen_id}` identity routes. Set
+ * VITE_IDENTITY_API_URL to an absolute service origin (e.g.
+ * `https://bill-service.example.com/api`) only when the app is served
+ * somewhere those proxies do not reach; the img onError fallback keeps the
+ * tag usable when the endpoint is unreachable.
  */
-const IDENTITY_BASE = import.meta.env.VITE_IDENTITY_API_URL?.replace(/\/$/, '') ?? ''
+const IDENTITY_BASE = (import.meta.env.VITE_IDENTITY_API_URL || '/api').replace(/\/+$/, '')
 
 export function LiveTag({ linenId, compact = false, className }: LiveTagProps) {
   const { notify } = useFeatures()

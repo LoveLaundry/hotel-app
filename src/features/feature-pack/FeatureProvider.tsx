@@ -30,18 +30,6 @@ import { FeatureGuide as FeatureGuidePanel } from './FeaturePanel'
 import { useActionQueue, useLocalStorageState, useOnlineStatus, usePrefersReducedMotion, useSessionWarning } from './hooks'
 import { clearFeatureCache, normalizeError, readJson, STORAGE_KEYS, writeJsonStrict } from './utils'
 
-function expiryFromToken(token: string | undefined): number | null {
-  if (!token) return null
-  try {
-    const segment = token.split('.')[1]
-    if (!segment) return null
-    const payload = JSON.parse(atob(segment)) as { exp?: number }
-    return typeof payload.exp === 'number' ? payload.exp * 1000 : null
-  } catch {
-    return null
-  }
-}
-
 function newId(prefix: string): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return `${prefix}-${crypto.randomUUID()}`
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -58,7 +46,7 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [liveMessage, setLiveMessage] = useState('')
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null)
-  const [expiresAt, setExpiresAt] = useState<number | null>(() => expiryFromToken(readSession()?.token))
+  const [expiresAt, setExpiresAt] = useState<number | null>(() => readSession()?.expiresAt ?? null)
   const [lastSignIn, setLastSignIn] = useState<LastSignIn | null>(() => readJson<LastSignIn | null>(STORAGE_KEYS.lastSignIn, null))
   const [notifications, setNotifications] = useState<PortalNotification[]>(() =>
     readJson<PortalNotification[]>(STORAGE_KEYS.notifications, []),
@@ -180,8 +168,8 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
       pushNotification({ title: 'Session ended', body: 'Your session expired. Sign in again to continue.' })
     }
     const onSession = (event: Event) => {
-      const detail = (event as CustomEvent<{ token?: string }>).detail
-      setExpiresAt(expiryFromToken(detail?.token ?? readSession()?.token))
+      const detail = (event as CustomEvent<{ expiresAt?: number | null }>).detail
+      setExpiresAt(detail?.expiresAt ?? readSession()?.expiresAt ?? null)
       refreshLastSignIn()
     }
     window.addEventListener('ll_hotel:notification', onNotification)
@@ -209,7 +197,7 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
     void authApi
       .get(appConfig.statusPath)
       .then(() => {
-        if (!cancelled) setExpiresAt(expiryFromToken(readSession()?.token))
+        if (!cancelled) setExpiresAt(readSession()?.expiresAt ?? null)
       })
       .catch((error: unknown) => {
         if (!cancelled) notify(normalizeError(error), 'error')

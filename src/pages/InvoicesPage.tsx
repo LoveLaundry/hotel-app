@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { AlertCircle, Printer } from 'lucide-react'
+import { dataApi, idempotentWrite } from '../api/client'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { aggregateNestedItems, formatNumber, normalizeItems } from '../features/feature-pack/utils'
 import {
@@ -8,7 +10,8 @@ import {
   SkeletonRows,
   TruncatedText,
 } from '../features/feature-pack/components'
-import { PageHeader, StateBox, StatusChip } from '../ui/kit'
+import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
+import { Notice, PageHeader, StateBox, StatusChip } from '../ui/kit'
 
 interface Invoice {
   id: string
@@ -29,6 +32,16 @@ interface Response {
   items: Invoice[]
 }
 
+interface PaymentRecord {
+  id: string
+  amount: number
+  payment_date: string
+  payment_method?: string | null
+  reference?: string | null
+  status?: string | null
+  notes?: string | null
+}
+
 interface InvoiceDetail extends Invoice {
   currency?: string
   items: Array<Record<string, unknown>>
@@ -40,6 +53,18 @@ interface InvoiceDetail extends Invoice {
   notes: string | null
   quotation_id?: string | null
   hotel_id?: string | null
+  payments?: PaymentRecord[]
+}
+
+interface Dispute {
+  id: string
+  bill_id: string
+  reason: string
+  details?: string | null
+  amount?: number | null
+  status: string
+  resolution_note?: string | null
+  created_at: string
 }
 
 function DetailRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -51,13 +76,136 @@ function DetailRow({ label, value, strong }: { label: string; value: string; str
   )
 }
 
+function InvoiceDisputePanel({ billId, currency, hasOpen }: { billId: string; currency?: string; hasOpen: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [details, setDetails] = useState('')
+  const [amount, setAmount] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+
+  if (done) {
+    return (
+      <Notice tone="success" title="Dispute submitted">
+        {done} The laundry team will review it and update the status here.
+      </Notice>
+    )
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)} disabled={hasOpen}>
+        <AlertCircle aria-hidden="true" />
+        {hasOpen ? 'Dispute already open' : 'Report a problem with this invoice'}
+      </button>
+    )
+  }
+
+  async function submit() {
+    if (busy || reason.trim().length < 3) return
+    setBusy(true)
+    setError(null)
+    try {
+      const parsed = amount.trim() === '' ? undefined : Number(amount)
+      if (parsed !== undefined && (!Number.isFinite(parsed) || parsed < 0)) {
+        setError('Amount must be a positive number.')
+        return
+      }
+      await dataApi.post(
+        `/client-portal/bills/${billId}/dispute`,
+        {
+          reason: reason.trim(),
+          details: details.trim() || undefined,
+          amount: parsed,
+        },
+        idempotentWrite(),
+      )
+      setDone('Your dispute was recorded.')
+    } catch (caught: unknown) {
+      const status = (caught as { response?: { status?: number } })?.response?.status
+      setError(
+        status === 409
+          ? 'An open dispute already exists for this invoice.'
+          : status === 404
+            ? 'This invoice could not be found.'
+            : 'The dispute could not be submitted. Please try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form
+      className="fp-dispute-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void submit()
+      }}
+    >
+      <h4>Report a problem</h4>
+      <label>
+        What is wrong?
+        <input
+          className="field-input"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          maxLength={120}
+          required
+          placeholder="e.g. Double-charged transport"
+        />
+      </label>
+      <label>
+        Details <span className="fp-muted">(optional)</span>
+        <textarea
+          className="field-input"
+          value={details}
+          onChange={(event) => setDetails(event.target.value)}
+          maxLength={4000}
+          rows={3}
+        />
+      </label>
+      <label>
+        Amount in question <span className="fp-muted">({currency ?? 'LKR'}, optional)</span>
+        <input
+          className="field-input"
+          type="number"
+          min="0"
+          step="0.01"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+        />
+      </label>
+      {error ? <Notice tone="danger" title="Could not submit">{error}</Notice> : null}
+      <div className="fp-dialog-actions">
+        <button type="submit" className="btn btn-primary" disabled={busy || reason.trim().length < 3}>
+          {busy ? 'Submitting…' : 'Submit dispute'}
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
 function InvoiceDetailBody({ id }: { id: string }) {
   const { data, error, loading, reload } = useQuery<InvoiceDetail>(`/client-portal/bills/${id}`)
+  const disputes = useQuery<{ items?: Dispute[] }>('/client-portal/disputes', { limit: 50 })
   const currency = data?.currency
+  const billDisputes = (disputes.data?.items ?? []).filter((item) => item.bill_id === id)
+  const openDispute = billDisputes.some((item) => item.status === 'OPEN' || item.status === 'UNDER_REVIEW')
   return (
     <StateBox loading={loading} error={error} onRetry={reload}>
       {loading ? <SkeletonRows columns={2} rows={6} /> : data ? (
         <div className="fp-invoice-detail">
+          <div className="fp-invoice-detail__actions no-print">
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              <Printer aria-hidden="true" />
+              Print invoice
+            </button>
+          </div>
           <div className="fp-detail-grid">
             <div><span>Invoice</span><strong>{data.manual_bill_number || data.quotation_title || data.id}</strong></div>
             <div><span>Date</span><strong>{formatDate(data.created_at)}</strong></div>
@@ -87,16 +235,84 @@ function InvoiceDetailBody({ id }: { id: string }) {
             </ul>
           ) : null}
           {data.notes ? <p className="fp-detail-note">{data.notes}</p> : null}
+
+          <h4 className="fp-detail-subheading">Payment history</h4>
+          {normalizeItems<PaymentRecord>(data.payments).length > 0 ? (
+            <ul className="fp-detail-list">
+              {normalizeItems<PaymentRecord>(data.payments).map((payment) => (
+                <li key={payment.id}>
+                  <span>
+                    {formatDate(payment.payment_date)}
+                    {payment.payment_method ? ` · ${payment.payment_method}` : ''}
+                    {payment.reference ? ` · ${payment.reference}` : ''}
+                  </span>
+                  <strong>{formatMoney(payment.amount, currency)}</strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fp-detail-note">No payments recorded against this invoice yet.</p>
+          )}
+
+          {billDisputes.length > 0 ? (
+            <div className="fp-disputes">
+              <h4 className="fp-detail-subheading">Disputes</h4>
+              <ul className="fp-detail-list">
+                {billDisputes.map((item) => (
+                  <li key={item.id}>
+                    <span>
+                      {item.reason}
+                      {item.amount != null ? ` · ${formatMoney(item.amount, currency)}` : ''}
+                      {' · '}
+                      <StatusChip status={item.status} />
+                    </span>
+                    <strong>{formatDate(item.created_at)}</strong>
+                  </li>
+                ))}
+              </ul>
+              {billDisputes.filter((item) => item.resolution_note).map((item) => (
+                <p key={`${item.id}-note`} className="fp-detail-note">
+                  Resolution: {item.resolution_note}
+                </p>
+              ))}
+            </div>
+          ) : null}
+
+          <InvoiceDisputePanel billId={id} currency={currency} hasOpen={openDispute} />
         </div>
       ) : null}
     </StateBox>
   )
 }
 
+const STATUS_OPTIONS = [
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'ISSUED', label: 'Issued' },
+  { value: 'PARTIALLY_PAID', label: 'Partially paid' },
+  { value: 'PAID', label: 'Paid' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+const SORT_OPTIONS = [
+  { value: 'created_at', label: 'Invoice date' },
+  { value: 'grand_total', label: 'Total' },
+  { value: 'paid_amount', label: 'Paid' },
+  { value: 'payment_status', label: 'Status' },
+  { value: 'manual_bill_number', label: 'Invoice number' },
+]
+
 export function InvoicesPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const set = (patch: Parameters<typeof setFilter>[0]) => {
+    setFilter(patch)
+    setPage(0)
+  }
+  const params = useMemo(
+    () => serverListParams(settled, { skip: page * pageSize, limit: pageSize }, { statusParam: 'payment_status' }),
+    [settled, page, pageSize],
+  )
   const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
     '/client-portal/bills',
     params,
@@ -117,6 +333,19 @@ export function InvoicesPage() {
         <DataFreshness at={lastUpdated} loading={updating} />
         <RefreshButton onRefresh={reload} label="Refresh invoices" />
       </div>
+
+      <ServerFiltersBar
+        filters={filters}
+        onChange={set}
+        statusOptions={STATUS_OPTIONS}
+        sortOptions={SORT_OPTIONS}
+        statusParamLabel="Payment status"
+      />
+      {isActive ? (
+        <p className="fp-filter-scope" role="note">
+          Filters are applied by the server across all records, not just this page.
+        </p>
+      ) : null}
 
       {truncated ? (
         <p className="fp-inline-warning" role="status">

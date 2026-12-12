@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { AlertTriangle, Camera, Check, Search, Shirt } from 'lucide-react'
-import { dataApi, errorMessage } from '../api/client'
+import { dataApi, errorMessage, errorStatus } from '../api/client'
 import { formatDate, formatNumber, useQuery } from '../api/hooks'
 import {
   DataFreshness,
@@ -9,56 +9,41 @@ import {
   TruncatedText,
 } from '../features/feature-pack/components'
 import { TagCameraScanner } from '../components/TagCameraScanner'
+import { LiveTag } from '../components/LiveTag'
+import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { parseLinenTag } from '../features/linens/tag-parser'
+import {
+  actionLabel,
+  LINEN_STATUS_OPTIONS,
+  statusLabel,
+  type Linen,
+  type LinenEvent,
+} from '../features/linens/model'
 import { formatDateTime } from '../features/feature-pack/utils'
 import { Notice, PageHeader, Panel, StatusChip } from '../ui/kit'
-
-interface Linen {
-  id: string
-  linen_id: string
-  category?: string | null
-  item_type?: string | null
-  description?: string | null
-  size?: string | null
-  color?: string | null
-  department?: string | null
-  status?: string | null
-  condition?: string | null
-  wash_count?: number | null
-  last_scanned_date?: string | null
-}
-
-interface LinenEvent {
-  id: string
-  action: string
-  user?: string | null
-  actor_side?: string | null
-  from_status?: string | null
-  to_status: string
-  notes?: string | null
-  timestamp: string
-}
 
 interface LinenResponse {
   total: number
   items: Linen[]
 }
 
-type HotelAction = 'linen_out' | 'mark_missing' | 'mark_damaged'
+type HotelAction = 'linen_out' | 'confirm_receipt' | 'mark_missing' | 'mark_damaged'
 
 const ACTIONS: { action: HotelAction; label: string }[] = [
   { action: 'linen_out', label: 'Record linen outbound' },
+  { action: 'confirm_receipt', label: 'Confirm receipt' },
   { action: 'mark_missing', label: 'Mark missing' },
   { action: 'mark_damaged', label: 'Mark damaged' },
 ]
 
-function actionLabel(action: string): string {
-  return ACTIONS.find((item) => item.action === action)?.label ?? action.replaceAll('_', ' ')
-}
-
 export function LinensPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
+  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const set = (patch: Parameters<typeof setFilter>[0]) => {
+    setFilter(patch)
+    setPage(0)
+  }
   const [rawTag, setRawTag] = useState('')
   const [selected, setSelected] = useState<Linen | null>(null)
   const [events, setEvents] = useState<LinenEvent[]>([])
@@ -68,7 +53,15 @@ export function LinensPage() {
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
 
-  const params = useMemo(() => ({ skip: page * pageSize, limit: pageSize }), [page, pageSize])
+  const params = useMemo(
+    () =>
+      serverListParams(
+        settled,
+        { skip: page * pageSize, limit: pageSize },
+        { searchParam: 'search', dates: false, sort: false },
+      ),
+    [settled, page, pageSize],
+  )
   const {
     data,
     error: listError,
@@ -90,7 +83,7 @@ export function LinensPage() {
     if (!code) {
       setSelected(null)
       setEvents([])
-      setError('That QR value is not a valid structured linen tag. Check the label or enter its full tag code.')
+      setError('That QR value is not a recognised linen tag. Check the label or enter the full code printed below the QR.')
       setFeedback(null)
       return
     }
@@ -114,7 +107,14 @@ export function LinensPage() {
         setError(`Tag loaded, but scan history could not be refreshed: ${errorMessage(historyError)}`)
       }
     } catch (requestError: unknown) {
-      setError(errorMessage(requestError))
+      const status = errorStatus(requestError)
+      if (status === 404) {
+        setError('That tag is not registered for this hotel. Check that the label belongs to your property.')
+      } else if (status === 400) {
+        setError('The linen service did not recognise that tag format. Scan the QR again or type the full printed code.')
+      } else {
+        setError(errorMessage(requestError))
+      }
     } finally {
       setTagBusy(false)
     }
@@ -201,6 +201,19 @@ export function LinensPage() {
         <RefreshButton onRefresh={reload} label="Refresh linen list" />
       </div>
 
+      <ServerFiltersBar
+        filters={filters}
+        onChange={set}
+        statusOptions={LINEN_STATUS_OPTIONS}
+        showDates={false}
+        showSort={false}
+      />
+      {isActive ? (
+        <p className="fp-filter-scope" role="note">
+          Filters are applied by the server across all records, not just this page.
+        </p>
+      ) : null}
+
       <Panel className="linen-workspace">
         <div className="linen-workspace__heading">
           <div>
@@ -254,6 +267,7 @@ export function LinensPage() {
                   </div>
                   <StatusChip status={selected.status || 'Unknown'} />
                 </div>
+                <LiveTag linenId={selected.linen_id} compact />
                 <dl className="linen-tag-card__details">
                   <div><dt>Item</dt><dd>{selected.item_type || selected.category || '-'}</dd></div>
                   <div><dt>Size / color</dt><dd>{[selected.size, selected.color].filter(Boolean).join(' / ') || '-'}</dd></div>
@@ -285,7 +299,11 @@ export function LinensPage() {
                       disabled={Boolean(actionBusy) || tagBusy}
                       onClick={() => void submitAction(action)}
                     >
-                      {action === 'linen_out' ? <Check aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
+                      {action === 'mark_missing' || action === 'mark_damaged' ? (
+                        <AlertTriangle aria-hidden="true" />
+                      ) : (
+                        <Check aria-hidden="true" />
+                      )}
                       {actionBusy === action ? 'Saving…' : label}
                     </button>
                   ))}
@@ -316,7 +334,7 @@ export function LinensPage() {
                     <span className="linen-history__marker" aria-hidden="true" />
                     <div className="linen-history__event">
                       <div><strong>{actionLabel(event.action)}</strong><time>{formatDateTime(event.timestamp)}</time></div>
-                      <p>{event.from_status || '-'} <span>to</span> {event.to_status}</p>
+                      <p>{statusLabel(event.from_status || 'Unknown')} <span>to</span> {statusLabel(event.to_status)}</p>
                       {event.user || event.actor_side ? (
                         <small>{[event.user, event.actor_side].filter(Boolean).join(' / ')}</small>
                       ) : null}
@@ -353,14 +371,17 @@ export function LinensPage() {
         searchText={(row) => [row.linen_id, row.category, row.item_type, row.description, row.status]}
         detailTitle={(row) => `Linen tag ${row.linen_id}`}
         renderDetail={(row) => (
-          <div className="fp-detail-grid">
+          <>
+            <LiveTag linenId={row.linen_id} compact />
+            <div className="fp-detail-grid">
             <div><span>Tag</span><strong>{row.linen_id}</strong></div>
             <div><span>Item</span><strong>{row.item_type || row.category || '-'}</strong></div>
             <div><span>Description</span><strong>{row.description || '-'}</strong></div>
             <div><span>Condition</span><strong>{row.condition || '-'}</strong></div>
             <div><span>Department</span><strong>{row.department || '-'}</strong></div>
             <div><span>Wash count</span><strong>{formatNumber(row.wash_count)}</strong></div>
-          </div>
+            </div>
+          </>
         )}
         emptyTitle="No linen tags are available"
         emptyDetail="Tags assigned to this hotel will appear here."

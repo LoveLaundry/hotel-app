@@ -36,9 +36,9 @@ export const appConfig = {
     },
     {
       "path": "/scan",
-      "label": "Scan",
-      "endpoint": "GET /client-portal/linens/{id}",
-      "blurb": "Point the camera at a linen QR tag to look it up and record custody changes."
+      "label": "Scan session",
+      "endpoint": "POST /client-portal/linens/{id}/scan",
+      "blurb": "Batch scan linen leaving for the laundry or coming back to the hotel."
     },
     {
       "path": "/deliveries",
@@ -51,6 +51,12 @@ export const appConfig = {
       "label": "Invoices",
       "endpoint": "GET /client-portal/bills",
       "blurb": "Invoices and their settlement status."
+    },
+    {
+      "path": "/notifications",
+      "label": "Notifications",
+      "endpoint": "GET /client-portal/notifications",
+      "blurb": "Outstanding invoices, ready collections and deliveries on the way."
     }
   ] as NavItem[],
 }
