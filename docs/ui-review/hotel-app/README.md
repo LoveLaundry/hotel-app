@@ -17,8 +17,15 @@ themes: `{360,768,1280}/{light,dark}/<route>.png`.
 - **TagCameraScanner** — `@zxing/browser` is now imported lazily inside the
   scanner (own ~435 kB chunk, only fetched when the camera starts); added
   camera enumeration + "Switch camera", a torch toggle when the track
-  supports it, and the active camera label. Permission-denied, no-camera and
-  busy-camera messages were already in place; manual tag entry remains.
+  supports it, and the active camera label. Camera permission is requested
+  synchronously from the tap that starts scanning (the "Scan session"
+  navigation item and the scan-mode cards), because iOS Safari only shows
+  the permission prompt while the getUserMedia() call is inside the user
+  gesture. Permission-denied, no-camera and busy-camera messages remain, and
+  manual tag entry still works without a camera. The scan screens now also
+  show a persistent notice when the camera cannot be requested at all — plain
+  HTTP (no `navigator.mediaDevices`) or a remembered "Block" decision — with
+  the exact steps to fix it, instead of failing silently.
 - **RegisterPage** — added show/hide password toggles and
   `aria-invalid`/`aria-describedby` wiring on all three fields.
 - **Invoices** — added a "Print invoice" action in the detail view; the

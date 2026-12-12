@@ -23,6 +23,7 @@ import {
   type Linen,
   type LinenEvent,
 } from '../features/linens/model'
+import { useCameraBlocker } from '../features/linens/use-camera-access'
 import {
   canSubmit,
   createScanSession,
@@ -87,6 +88,7 @@ function scanError(caught: unknown): { state: ScanEntryState; message: string } 
 
 export function ScanSessionPage() {
   const { notify, requestConfirm } = useFeatures()
+  const { blocker, message: cameraBlockedMessage } = useCameraBlocker()
   const [phase, setPhase] = useState<Phase>('idle')
   const [session, setSessionState] = useState<ScanSessionState | null>(null)
   const sessionRef = useRef<ScanSessionState | null>(null)
@@ -96,6 +98,7 @@ export function ScanSessionPage() {
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [detailCode, setDetailCode] = useState<string | null>(null)
   const [detail, setDetail] = useState<DetailState>(EMPTY_DETAIL)
+  const [cameraRequest, setCameraRequest] = useState<Promise<MediaStream> | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   const setSession = useCallback((next: ScanSessionState | null) => {
@@ -152,6 +155,25 @@ export function ScanSessionPage() {
   }, [focusInput, notify, phase, setSession, verifyEntry])
 
   const startSession = useCallback((mode: ScanMode) => {
+    // Call getUserMedia() directly inside the tap that started the session so
+    // iOS Safari can show its camera permission prompt. Awaiting the lazy
+    // scanner import first would lose the user gesture and the prompt.
+    const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+    let request: Promise<MediaStream> | null = null
+    if (media?.getUserMedia) {
+      try {
+        request = media.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        })
+        request.catch(() => {
+          // Denial/permission errors are surfaced by TagCameraScanner.
+        })
+      } catch {
+        request = null
+      }
+    }
+    setCameraRequest(request)
     setSession(createScanSession(mode))
     setPhase('active')
     setScanInput('')
@@ -164,6 +186,7 @@ export function ScanSessionPage() {
 
   const resetSession = useCallback(() => {
     setSession(null)
+    setCameraRequest(null)
     setPhase('idle')
     setScanInput('')
     setDetailCode(null)
@@ -311,6 +334,18 @@ export function ScanSessionPage() {
           title="Scan session"
           subtitle="Batch scan linen leaving for the laundry or returning to your hotel"
         />
+        {cameraBlockedMessage ? (
+          <Notice
+            tone={blocker === 'denied' ? 'warning' : 'danger'}
+            title={
+              blocker === 'denied'
+                ? 'Camera is blocked for this site'
+                : 'Camera cannot start on this address'
+            }
+          >
+            {cameraBlockedMessage}
+          </Notice>
+        ) : null}
         <Panel className="scan-mode-panel">
           <div className="scan-mode-panel__heading">
             <ScanLine aria-hidden="true" />
@@ -355,8 +390,10 @@ export function ScanSessionPage() {
             </button>
           </div>
           <p className="scan-mode-panel__hint">
-            Need to check one tag only? Use <Link to="/linens">Linen tags</Link> for a single lookup
-            and its full movement history.
+            Your browser will ask to use the camera when a session starts. If camera access is
+            blocked, allow it in your browser's site settings or type tags manually. Need to check
+            one tag only? Use <Link to="/linens">Linen tags</Link> for a single lookup and its full
+            movement history.
           </p>
         </Panel>
       </>
@@ -429,7 +466,7 @@ export function ScanSessionPage() {
         </div>
 
         <div className="linen-scan-grid">
-          <TagCameraScanner onCode={processScan} />
+          <TagCameraScanner onCode={processScan} initialStream={cameraRequest} />
 
           <div className="linen-lookup">
             <form

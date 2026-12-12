@@ -36,6 +36,7 @@ import {
 } from '../features/feature-pack/components'
 import { useLocalStorageState, useScrolled } from '../features/feature-pack/hooks'
 import { useQuery } from '../api/hooks'
+import { promptForCameraPermission } from '../features/linens/camera-permission'
 import { associationStatusLabel, friendlyRole, normalizeAssociation, STORAGE_KEYS } from '../features/feature-pack/utils'
 import clsx from 'clsx'
 
@@ -91,7 +92,15 @@ function NavList({
             className={({ isActive }) => clsx(linkClass, isActive && 'is-active')}
             aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
             title={collapsed ? item.label : undefined}
-            onClick={onNavigate}
+            onClick={() => {
+              // The scan screen needs the camera. Asking here keeps the
+              // getUserMedia call inside the navigation tap, which is the only
+              // way iOS Safari will show its permission prompt.
+              if (item.path === '/scan' && !isCurrent(pathname, item.path)) {
+                promptForCameraPermission()
+              }
+              onNavigate?.()
+            }}
           >
             <Icon aria-hidden="true" />
             {variant === 'sidebar' && collapsed ? (

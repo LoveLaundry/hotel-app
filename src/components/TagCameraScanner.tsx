@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { IScannerControls } from '@zxing/browser'
 import { Camera, CameraOff, Flashlight, FlashlightOff, RefreshCw, ScanLine } from 'lucide-react'
+import { useCameraBlocker } from '../features/linens/use-camera-access'
+import { Notice } from '../ui/kit'
 
 /** Same-tag re-reads are ignored for this long so one label held in front of
  * the lens registers once, while a deliberate rescan still works. */
@@ -8,14 +10,25 @@ const RESCAN_COOLDOWN_MS = 1800
 
 function explainCameraError(caught: unknown): string {
   const name = caught instanceof Error ? caught.name : ''
-  if (name === 'NotAllowedError') {
-    return 'Camera blocked. Allow camera access in your browser settings (padlock icon → Camera), then try again. Manual tag entry still works.'
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'Camera blocked. Allow camera access for this site (padlock icon → Camera → Allow), then tap Start QR camera again. Manual tag entry still works.'
   }
-  if (name === 'NotFoundError') return 'No camera found on this device. Enter the tag manually instead.'
-  if (name === 'NotReadableError') return 'Camera is in use by another app. Close it and retry, or enter the tag manually.'
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+    return 'No camera found on this device. Enter the tag manually instead.'
+  }
+  if (name === 'NotReadableError' || name === 'AbortError') {
+    return 'Camera is in use by another app. Close it and retry, or enter the tag manually.'
+  }
+  if (name === 'NotSupportedError') {
+    return 'This browser cannot open the camera here. Camera access needs HTTPS or localhost — or type the tag manually.'
+  }
   return caught instanceof Error && caught.message
     ? `Camera could not start: ${caught.message}`
     : 'Camera could not start. Check permission or enter the tag manually.'
+}
+
+function streamFromVideo(video: HTMLVideoElement | null): MediaStream | null {
+  return video?.srcObject instanceof MediaStream ? video.srcObject : null
 }
 
 interface CameraDevice {
@@ -23,20 +36,30 @@ interface CameraDevice {
   label: string
 }
 
-function streamFromVideo(video: HTMLVideoElement | null): MediaStream | null {
-  return video?.srcObject instanceof MediaStream ? video.srcObject : null
+export interface TagCameraScannerProps {
+  onCode: (value: string) => void
+  /**
+   * A getUserMedia() request that was already made inside the user's tap/click
+   * (for example the scan-mode button that opened this screen). The scanner
+   * consumes it on mount so the browser permission prompt is never separated
+   * from the gesture that asked for it.
+   */
+  initialStream?: Promise<MediaStream> | null
 }
 
-export function TagCameraScanner({ onCode }: { onCode: (value: string) => void }) {
+export function TagCameraScanner({ onCode, initialStream = null }: TagCameraScannerProps) {
+  const { blocker, message: blockedMessage } = useCameraBlocker()
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const controlsRef = useRef<IScannerControls | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
   const onCodeRef = useRef(onCode)
   const lastCodeRef = useRef<string | null>(null)
   const cooldownUntilRef = useRef(0)
   const deviceIndexRef = useRef(0)
   const devicesRef = useRef<CameraDevice[]>([])
-  const [active, setActive] = useState(false)
-  const [starting, setStarting] = useState(false)
+  const runRef = useRef(0)
+  const [active, setActive] = useState(Boolean(initialStream))
+  const [starting, setStarting] = useState(Boolean(initialStream))
   const [error, setError] = useState<string | null>(null)
   const [lastScanned, setLastScanned] = useState<string | null>(null)
   const [devices, setDevices] = useState<CameraDevice[]>([])
@@ -61,93 +84,156 @@ export function TagCameraScanner({ onCode }: { onCode: (value: string) => void }
     }
   }, [])
 
-  const start = useCallback(async () => {
+  /**
+   * Ask for a camera stream. Must be called synchronously from a click/tap
+   * handler: iOS Safari only shows its permission prompt when getUserMedia()
+   * runs inside a user gesture, and awaiting the lazy import first loses it.
+   */
+  const requestStream = useCallback((deviceId?: string): Promise<MediaStream> => {
+    const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+    if (!media?.getUserMedia) {
+      return Promise.reject(
+        new DOMException('Camera access needs a secure HTTPS (or localhost) page.', 'NotSupportedError'),
+      )
+    }
+    const constraints: MediaStreamConstraints = {
+      video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } },
+      audio: false,
+    }
+    return media.getUserMedia(constraints).catch((caught: unknown) => {
+      const name = caught instanceof Error ? caught.name : ''
+      // A remembered device may be gone; retry any camera so a denied prompt
+      // still surfaces instead of failing on stale constraints.
+      if (!deviceId || (name !== 'OverconstrainedError' && name !== 'NotFoundError')) throw caught
+      return media.getUserMedia({ video: true, audio: false })
+    })
+  }, [])
+
+  const stop = useCallback(() => {
+    runRef.current += 1
+    controlsRef.current?.stop()
+    controlsRef.current = null
+    streamRef.current?.getTracks?.().forEach((track) => track.stop())
+    streamRef.current = null
+    setStarting(false)
+    setTorch(false)
+    setTorchSupported(false)
+  }, [])
+
+  const start = useCallback(async (deviceId?: string, provided?: Promise<MediaStream>) => {
     const video = videoRef.current
     if (!video) {
       setError('Camera preview is unavailable. Use manual tag entry instead.')
       return
     }
 
-    let disposed = false
+    const run = ++runRef.current
+    controlsRef.current?.stop()
+    controlsRef.current = null
+    streamRef.current?.getTracks?.().forEach((track) => track.stop())
+    streamRef.current = null
+
     setError(null)
     setStarting(true)
     setTorch(false)
     setTorchSupported(false)
 
+    // Start the permission request before any await. `provided` is also already
+    // inside the gesture that opened the screen.
+    const pending = provided ?? requestStream(deviceId)
+
     try {
       // @zxing is imported lazily so the scanner code only downloads when a
       // user actually starts the camera, not when the Linens page loads.
-      const { BrowserQRCodeReader } = await import('@zxing/browser')
-      if (disposed) return
+      const [{ BrowserQRCodeReader }, stream] = await Promise.all([
+        import('@zxing/browser'),
+        pending,
+      ])
+      if (runRef.current !== run) {
+        // A newer start (StrictMode remount or camera switch) owns the camera.
+        // Stop this stale stream only if nobody claimed it a moment later.
+        queueMicrotask(() => {
+          if (stream !== streamRef.current) stream.getTracks().forEach((track) => track.stop())
+        })
+        return
+      }
+      streamRef.current = stream
+
       await refreshDevices()
-      const deviceId = devicesRef.current[deviceIndexRef.current]?.deviceId
+      if (runRef.current !== run) {
+        queueMicrotask(() => {
+          if (stream !== streamRef.current) stream.getTracks().forEach((track) => track.stop())
+        })
+        return
+      }
+
       const reader = new BrowserQRCodeReader()
-      const controls = await reader.decodeFromVideoDevice(
-        deviceId || undefined,
-        video,
-        (result, _decodeError, scanControls) => {
-          if (!result || disposed) return
-          const text = result.getText()
-          const now = Date.now()
-          if (now < cooldownUntilRef.current && text === lastCodeRef.current) return
-          cooldownUntilRef.current = now + RESCAN_COOLDOWN_MS
-          lastCodeRef.current = text
-          setLastScanned(text)
-          onCodeRef.current(text)
-          void scanControls
-        },
-      )
-      if (disposed) {
+      const controls = await reader.decodeFromStream(stream, video, (result) => {
+        if (!result) return
+        const text = result.getText()
+        const now = Date.now()
+        if (now < cooldownUntilRef.current && text === lastCodeRef.current) return
+        cooldownUntilRef.current = now + RESCAN_COOLDOWN_MS
+        lastCodeRef.current = text
+        setLastScanned(text)
+        onCodeRef.current(text)
+      })
+
+      if (runRef.current !== run) {
         controls.stop()
         return
       }
       controlsRef.current = controls
+      setActive(true)
       setStarting(false)
 
       // Torch is only offered when the active track reports support.
-      const stream = streamFromVideo(video)
-      const track = stream?.getVideoTracks?.()[0]
+      const track = stream.getVideoTracks?.()[0]
       const capabilities = track?.getCapabilities?.() as { torch?: boolean } | undefined
       setTorchSupported(Boolean(capabilities?.torch))
     } catch (caught) {
-      if (disposed) return
+      if (runRef.current !== run) return
+      streamRef.current?.getTracks?.().forEach((track) => track.stop())
+      streamRef.current = null
       setError(explainCameraError(caught))
       setStarting(false)
+      setActive(false)
     }
-  }, [refreshDevices])
-
-  const stop = useCallback(() => {
-    controlsRef.current?.stop()
-    controlsRef.current = null
-    setStarting(false)
-    setTorch(false)
-    setTorchSupported(false)
-  }, [])
+  }, [refreshDevices, requestStream])
 
   useEffect(() => {
-    if (!active) return
-    void start()
+    if (initialStream) void start(undefined, initialStream)
     return () => {
       stop()
     }
-    // `devices` intentionally excluded: switching cameras re-triggers `active`
-    // via the explicit stop/start cycle in switchCamera below.
+    // `start`/`stop` are stable callbacks; initialStream is fixed for the mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active])
-
-  useEffect(() => () => stop(), [stop])
+  }, [initialStream])
 
   function toggleCamera() {
+    if (active) {
+      stop()
+      setActive(false)
+      return
+    }
+    setError(null)
+    setLastScanned(null)
+    setActive(true)
+    // Called from the click handler so getUserMedia stays inside the gesture.
+    void start()
+  }
+
+  function toggleCameraSource() {
     if (devices.length < 2) return
-    setDeviceIndex((current) => (current + 1) % devices.length)
-    // Restart decoding on the next camera.
-    stop()
-    setActive(false)
-    requestAnimationFrame(() => setActive(true))
+    const next = (deviceIndexRef.current + 1) % devices.length
+    deviceIndexRef.current = next
+    setDeviceIndex(next)
+    setLastScanned(null)
+    void start(devices[next]?.deviceId)
   }
 
   async function toggleTorch() {
-    const stream = streamFromVideo(videoRef.current)
+    const stream = streamRef.current ?? streamFromVideo(videoRef.current)
     const track = stream?.getVideoTracks?.()[0] as
       | (MediaStreamTrack & { applyConstraints?: (c: MediaTrackConstraints) => Promise<void> })
       | undefined
@@ -163,20 +249,25 @@ export function TagCameraScanner({ onCode }: { onCode: (value: string) => void }
 
   return (
     <div className="linen-camera">
+      {blockedMessage ? (
+        <Notice
+          tone={blocker === 'denied' ? 'warning' : 'danger'}
+          title={blocker === 'denied' ? 'Camera is blocked for this site' : 'Camera cannot start on this address'}
+        >
+          {blockedMessage}
+        </Notice>
+      ) : null}
       <div className="linen-camera__toolbar">
         <p>
           Scan the QR label with your device camera — scanning is continuous.
+          Your browser asks for camera permission the first time you start it.
           Camera access requires HTTPS or localhost.
         </p>
         <div className="linen-camera__actions">
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => {
-              setError(null)
-              setLastScanned(null)
-              setActive((current) => !current)
-            }}
+            onClick={toggleCamera}
           >
             {active ? <CameraOff aria-hidden="true" /> : <Camera aria-hidden="true" />}
             {active ? 'Stop camera' : 'Start QR camera'}
@@ -185,7 +276,7 @@ export function TagCameraScanner({ onCode }: { onCode: (value: string) => void }
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={toggleCamera}
+              onClick={toggleCameraSource}
               aria-label="Switch camera"
               title="Switch camera"
             >
@@ -235,7 +326,7 @@ export function TagCameraScanner({ onCode }: { onCode: (value: string) => void }
         {active && starting ? (
           <div className="linen-camera__starting">
             <Camera aria-hidden="true" />
-            <span>Starting camera…</span>
+            <span>Waiting for camera permission…</span>
           </div>
         ) : null}
         {!active ? (

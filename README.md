@@ -34,6 +34,21 @@ npm run dev     # http://localhost:5175
 npm run build   # tsc --noEmit && vite build
 ```
 
+## Testing the camera
+
+Browsers only allow `getUserMedia()` on a **secure context** — HTTPS or
+`localhost`. Opening the dev server from a phone at `http://192.168.x.x:5173`
+does not count, so the permission prompt never appears and the scan screen
+shows a "Camera cannot start on this address" notice.
+
+- On the same machine: open `http://localhost:5173/scan` (or `127.0.0.1`).
+- On an Android phone: `adb reverse tcp:5173 tcp:5173`, then open
+  `http://localhost:5173/scan` on the phone.
+- On any phone: serve the app over HTTPS (deploy it, or run a tunnel such as
+  `cloudflared tunnel --url http://localhost:5173`).
+- If the browser asked before and you chose **Block**, it will not ask again:
+  use the padlock/site settings to set Camera back to **Allow**, then reload.
+
 ## Build-time environment
 
 Public `VITE_*` variables are inlined at build time (see `.env.example`).
