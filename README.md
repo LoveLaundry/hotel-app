@@ -80,3 +80,6 @@ on the server. GitHub Actions deploys on push to `main`:
   workflow rsyncs the repository to `VPS_DEPLOY_PATH` (variable, default
   `/opt/<repo>`) and runs `docker compose up -d --build --wait`. The server
   needs Docker Engine + the Compose plugin.
+
+---
+BEYOND Software Creation by T.D Rasindu Dulshan Siriwardhana
