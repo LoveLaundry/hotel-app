@@ -94,6 +94,42 @@ export function clearSession(): void {
 }
 
 /**
+ * Why the last session ended, shown once on the sign-in screen. A bounced
+ * sign-in is otherwise indistinguishable from a deliberate sign-out, so the
+ * reason has to survive the hard navigation that teardown performs.
+ *
+ * Deliberately sessionStorage (per tab) and non-secret: it is a message, not
+ * a credential.
+ */
+const NOTICE_KEY = 'll_hotel_session_notice'
+
+export function rememberSessionNotice(message: string): void {
+  try {
+    sessionStorage.setItem(NOTICE_KEY, message)
+  } catch {
+    // Private mode or storage disabled: the notice is a convenience only.
+  }
+}
+
+export function takeSessionNotice(): string | null {
+  try {
+    const message = sessionStorage.getItem(NOTICE_KEY)
+    if (message) sessionStorage.removeItem(NOTICE_KEY)
+    return message
+  } catch {
+    return null
+  }
+}
+
+export function clearSessionNotice(): void {
+  try {
+    sessionStorage.removeItem(NOTICE_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+/**
  * Bearer-token provider for the shared API client. Always null now — the
  * credential lives in the httpOnly cookie — but kept so the client contract
  * (and any non-browser caller) stays unchanged.

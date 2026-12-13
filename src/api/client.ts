@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { clearSession, expiresAtFromToken, readSession, writeSession } from '../session'
+import { clearSession, expiresAtFromToken, readSession, rememberSessionNotice, writeSession } from '../session'
 import { createApiClient, errorStatus, normalizeError } from '../ll_web'
 import { createIdempotencyKey, isSafePortalPath } from '../features/feature-pack/utils'
 
@@ -41,10 +41,26 @@ function refreshClientToken(): Promise<boolean> {
 
 function tearDownSession() {
   clearSession()
+  rememberSessionNotice('Your session ended. Sign in again to continue.')
   window.dispatchEvent(new Event('ll_hotel:unauthorized'))
   if (!window.location.pathname.startsWith('/login')) {
     window.location.assign('/login')
   }
+}
+
+/**
+ * Session endpoints answer 401/403 as data ("wrong password", "no cookie"),
+ * not as a verdict on the stored session. Tearing the session down on those
+ * turned every failed sign-in into a reload of the sign-in page, which hid the
+ * server's message; `/client/auth/status` is handled by AuthContext, which can
+ * explain *why* it ended the session.
+ */
+function isLoginRequest(url: string): boolean {
+  return url.includes('/client/auth/login') || url.endsWith('/auth/login')
+}
+
+function isStatusRequest(url: string): boolean {
+  return url.includes('/client/auth/status') || url.endsWith('/auth/status')
 }
 
 // The shared client's built-in 401 handler is disabled here: this app retries
@@ -86,6 +102,12 @@ for (const instance of [authApi, dataApi]) {
       const config = axios.isAxiosError(error) ? error.config : undefined
       const url = String(config?.url ?? '')
 
+      // A rejected sign-in is an answer, not an expired session: hand it back
+      // to the form so the server's message survives.
+      if (status === 401 && isLoginRequest(url)) {
+        return Promise.reject(error)
+      }
+
       // A 401 on the refresh call itself means the session is truly gone.
       if (status === 401 && config && !url.includes('/client/auth/refresh') && !(config as { __retried?: boolean }).__retried) {
         const refreshed = await refreshClientToken()
@@ -99,8 +121,9 @@ for (const instance of [authApi, dataApi]) {
 
       // Only 401 means "this session is gone". A 403 means the account exists
       // but may not do this — dropping the session there would sign out a user
-      // for opening a page they were never allowed to see.
-      if (status === 401) {
+      // for opening a page they were never allowed to see. The status probe is
+      // excluded too: AuthContext signs out from its own catch and can say why.
+      if (status === 401 && !isStatusRequest(url)) {
         tearDownSession()
       }
       return Promise.reject(error)

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { errorMessage } from '../api/client'
+import { takeSessionNotice } from '../session'
 import { appConfig } from '../config/app'
 import { AuthVisual } from '../ui/AuthVisual'
 import { BeyondCredit } from '../ui/BeyondCredit'
@@ -44,6 +45,9 @@ import {
 export function LoginPage() {
   const { isAuthenticated, signIn } = useAuth()
   const { notify, requestConfirm } = useFeatures()
+  // One-shot: a bounced sign-in leaves a reason in sessionStorage; show it
+  // once instead of silently landing back on this screen.
+  const [sessionNote] = useState(() => takeSessionNotice())
   const draft = useDraft('login-username')
   const [showPassword, setShowPassword] = useState(false)
   const [password, setPassword] = useState('')
@@ -126,6 +130,12 @@ export function LoginPage() {
           {!choices ? (
             <p className="auth-step-hint">
               If your account is linked to more than one laundry, you&apos;ll choose one after entering your credentials.
+            </p>
+          ) : null}
+
+          {sessionNote ? (
+            <p className="auth-session-note" role="status">
+              {sessionNote}
             </p>
           ) : null}
 
