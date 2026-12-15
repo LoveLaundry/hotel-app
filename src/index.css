@@ -71,7 +71,7 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.5;is-hotel
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'cv02', 'cv03', 'cv04';
@@ -1055,6 +1055,7 @@ a {
   overflow: hidden;
   width: 100%;
   aspect-ratio: 4 / 3;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1079,12 +1080,10 @@ a {
 
 .auth-visual.is-shop {
   background-image: url('/images/wash-fold.jpg');
-  height: 70%;
 }
 
 .auth-visual.is-hotel {
   background-image: url('/images/pickup-delivery.jpg');
-  height: 70%;
 }
 
 .visual-top {
@@ -1128,7 +1127,6 @@ a {
 .visual-checks {
   display: grid;
   gap: 0.6rem;
-  margin-top: auto;
 }
 
 .visual-check {
@@ -1502,6 +1500,10 @@ a {
 @media (min-width: 1024px) {
   .app-sidebar {
     display: flex;
+  }
+
+  .auth-panel .btn {
+    min-height: 42px;
   }
 
   .app-content {
