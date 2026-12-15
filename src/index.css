@@ -1079,12 +1079,12 @@ a {
 
 .auth-visual.is-shop {
   background-image: url('/images/wash-fold.jpg');
-  height: 90%;
+  height: 70%;
 }
 
 .auth-visual.is-hotel {
   background-image: url('/images/pickup-delivery.jpg');
-  height: 90%;
+  height: 70%;
 }
 
 .visual-top {
