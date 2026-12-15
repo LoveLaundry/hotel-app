@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Eye, EyeOff, Info, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, ShieldAlert } from 'lucide-react'
 import clsx from 'clsx'
 import { appConfig } from '../config/app'
 import { AuthVisual } from '../ui/AuthVisual'
@@ -175,13 +175,6 @@ export function RegisterPage() {
               Return to sign in
             </Link>
           </div>
-
-          <p className="auth-foot">
-            <Link to="/about" className="text-link">
-              <Info aria-hidden="true" />
-              About this portal
-            </Link>
-          </p>
           <div className="auth-company-credit"><BeyondCredit /></div>
         </div>
       </div>

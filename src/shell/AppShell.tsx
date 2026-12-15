@@ -58,7 +58,6 @@ function currentPageLabel(pathname: string): string {
   const navMatch = appConfig.nav.find((item) => isCurrent(pathname, item.path))
   if (navMatch) return navMatch.label
   if (isCurrent(pathname, '/features')) return 'Feature guide'
-  if (isCurrent(pathname, '/about')) return 'About this portal'
   return 'Page not found'
 }
 
@@ -119,7 +118,7 @@ function NavList({
 
 export function AppShell() {
   const { user, laundries, associationsError, reloadAssociations, currentLaundry, switchLaundry } = useAuth()
-  const { requestConfirm, clearPortalState, notify, setPaletteOpen, setShortcutsOpen, setFeaturesOpen } = useFeatures()
+  const { requestConfirm, clearPortalState, notify, setPaletteOpen, setShortcutsOpen, setFeaturesOpen, setAboutOpen } = useFeatures()
   const location = useLocation()
   const scrolled = useScrolled()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -204,15 +203,15 @@ export function AppShell() {
             <Sparkles aria-hidden="true" />
             {collapsed ? <span className="sr-only">Feature guide</span> : 'Feature guide'}
           </button>
-          <NavLink
-            to="/about"
-            className={({ isActive }) => clsx('sidebar-link', isActive && 'is-active')}
-            aria-current={isCurrent(location.pathname, '/about') ? 'page' : undefined}
+          <button
+            type="button"
+            className="sidebar-link"
+            onClick={() => setAboutOpen(true)}
             title={collapsed ? 'About this portal' : undefined}
           >
             <Info aria-hidden="true" />
             {collapsed ? <span className="sr-only">About this portal</span> : 'About this portal'}
-          </NavLink>
+          </button>
           <button type="button" onClick={safeSignOut} className="sidebar-link" title={collapsed ? 'Sign out' : undefined}>
             <LogOut aria-hidden="true" />
             {collapsed ? <span className="sr-only">Sign out</span> : 'Sign out'}
@@ -336,10 +335,10 @@ export function AppShell() {
         <footer className="app-footer">
           <div className="app-footer-inner">
             <span>Account portal · Signed in as {user?.name ?? 'user'}</span>
-            <NavLink to="/about" className="text-link">
+            <button type="button" className="text-link" onClick={() => setAboutOpen(true)}>
               <Info aria-hidden="true" />
               About this portal
-            </NavLink>
+            </button>
             <BeyondCredit />
           </div>
         </footer>
@@ -362,15 +361,17 @@ export function AppShell() {
           <Sparkles aria-hidden="true" />
           Feature guide
         </button>
-        <NavLink
-          to="/about"
-          className={({ isActive }) => clsx('sidebar-link', isActive && 'is-active')}
-          aria-current={isCurrent(location.pathname, '/about') ? 'page' : undefined}
-          onClick={() => setDrawerOpen(false)}
+        <button
+          type="button"
+          className="sidebar-link"
+          onClick={() => {
+            setDrawerOpen(false)
+            setAboutOpen(true)
+          }}
         >
           <Info aria-hidden="true" />
           About this portal
-        </NavLink>
+        </button>
         <div className="fp-drawer-actions">
           <button type="button" className="btn btn-secondary" onClick={safeSignOut}>
             <LogOut aria-hidden="true" /> Sign out

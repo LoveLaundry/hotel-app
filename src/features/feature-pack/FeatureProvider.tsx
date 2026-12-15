@@ -27,6 +27,7 @@ import {
   portalCommands,
 } from './components'
 import { FeatureGuide as FeatureGuidePanel } from './FeaturePanel'
+import { AboutPage } from '../../pages/AboutPage'
 import { useActionQueue, useLocalStorageState, useOnlineStatus, usePrefersReducedMotion, useSessionWarning } from './hooks'
 import { clearFeatureCache, normalizeError, readJson, STORAGE_KEYS, writeJsonStrict } from './utils'
 
@@ -42,6 +43,7 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [featuresOpen, setFeaturesOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [liveMessage, setLiveMessage] = useState('')
@@ -282,6 +284,8 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
       setShortcutsOpen,
       featuresOpen,
       setFeaturesOpen,
+      aboutOpen,
+      setAboutOpen,
       notificationsOpen,
       setNotificationsOpen,
       toasts,
@@ -366,6 +370,7 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
       {featuresOpen ? (
         <FeatureGuidePanel variant="dialog" onClose={() => setFeaturesOpen(false)} />
       ) : null}
+      {aboutOpen ? <AboutPage onClose={() => setAboutOpen(false)} /> : null}
       <BackToTop />
       <ConfirmDialog />
       <ToastStack />

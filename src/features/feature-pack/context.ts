@@ -37,6 +37,8 @@ export interface FeatureContextValue {
   setShortcutsOpen: (open: boolean) => void
   featuresOpen: boolean
   setFeaturesOpen: (open: boolean) => void
+  aboutOpen: boolean
+  setAboutOpen: (open: boolean) => void
   notificationsOpen: boolean
   setNotificationsOpen: (open: boolean) => void
   toasts: Toast[]

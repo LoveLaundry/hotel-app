@@ -1393,6 +1393,12 @@ a {
   color: var(--text-primary);
 }
 
+/* Body of the About popup dialog; scrolls on short screens. */
+.about-dialog-scroll {
+  max-height: 76dvh;
+  overflow-y: auto;
+}
+
 .about-actions {
   padding: 0.8rem 1.25rem 1.2rem;
 }

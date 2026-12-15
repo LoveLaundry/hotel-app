@@ -1319,7 +1319,6 @@ export function localNavigationLabel(path: string): string {
   const match = appConfig.nav.find((item) => item.path === path)
   if (match) return match.label
   if (path === '/features') return 'Feature guide'
-  if (path === '/about') return 'About this portal'
   if (path === '/login') return 'Sign in'
   if (path === '/register') return 'Registration'
   return appConfig.title

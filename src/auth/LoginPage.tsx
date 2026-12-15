@@ -1,11 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import {
   ArrowRight,
   Building2,
   Eye,
   EyeOff,
-  Info,
   LockKeyhole,
   RotateCcw,
   Search,
@@ -317,13 +316,6 @@ export function LoginPage() {
               </div>
             </form>
           )}
-
-          <p className="auth-foot">
-            <Link to="/about" className="text-link">
-              <Info aria-hidden="true" />
-              About this portal
-            </Link>
-          </p>
           <div className="auth-company-credit"><BeyondCredit /></div>
           {stepStatus(2, choices ? 1 : 0) === 'todo' ? <span className="sr-only">If your account is linked to multiple laundries, select one after entering your credentials.</span> : null}
         </div>
