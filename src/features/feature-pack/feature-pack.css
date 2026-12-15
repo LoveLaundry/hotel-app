@@ -945,11 +945,11 @@ kbd,
   .fp-scope-badge { max-width: 100%; gap: 0.25rem; padding-inline: 0.45rem; }
   .select-wrap,
   .scope-select { width: 100%; max-width: 100%; }
-  .fp-overlay { padding: 0.35rem; }
+  .fp-overlay { padding: 0.5rem; }
   .fp-dialog,
   .fp-guide-dialog,
   .fp-palette,
-  .fp-drawer { max-width: calc(100vw - 0.7rem); max-height: calc(100dvh - 0.7rem); }
+  .fp-drawer { max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
   .fp-dialog { padding: 0.7rem; }
   .fp-guide-scroll { padding: 0.6rem; }
   .fp-guide-row { gap: 0.35rem; padding: 0.45rem; }
@@ -1055,7 +1055,8 @@ kbd,
   .fp-palette,
   .fp-drawer {
     max-width: calc(100vw - 1.5rem);
-    max-height: calc(100dvh - 1.5rem);
+    /* Keep the 46rem cap from .fp-dialog while still fitting short screens. */
+    max-height: min(46rem, calc(100dvh - 1.5rem));
   }
   .fp-dialog-body,
   .fp-palette-results,

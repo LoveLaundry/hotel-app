@@ -2385,6 +2385,14 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   gap: var(--space-4);
 }
 
+/* On narrow screens the two cards are too cramped for their copy; stack them
+   so each card keeps its natural width instead of overflowing its column. */
+@media (max-width: 640px) {
+  .scan-mode-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .scan-mode-card {
   display: grid;
   min-width: 0;
