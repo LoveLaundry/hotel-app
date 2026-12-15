@@ -52,21 +52,27 @@ shows a "Camera cannot start on this address" notice.
 ## Build-time environment
 
 Public `VITE_*` variables are inlined at build time (see `.env.example`).
-For the Vercel deployment the variables must point at the deployed service
-URLs, so the app calls the services directly instead of going through the
-frontend origin:
 
-- `VITE_USER_API_URL=https://love-laundry-user-service.vercel.app`
-- `VITE_BILL_API_URL=https://bill-service-puce.vercel.app`
-- `VITE_IDENTITY_API_URL=https://bill-service-puce.vercel.app/api`
+Which service owns which call:
 
-The bill service serves its routes at its root (no `/api/bills` prefix),
-and its public identity routes under `/api/i/...`.
+| App calls | Service | Service origin | Service route prefix |
+| --- | --- | --- | --- |
+| `/client/auth/*` (`authApi`) | user-service | `https://love-laundry-user-service.vercel.app` | `/client/auth/...` |
+| `/client-portal/*` (`dataApi`) | bill-service | `https://bill-service-puce.vercel.app` | `/client-portal/...` (no `/api/bills`) |
+| linen identity / QR | bill-service | `https://bill-service-puce.vercel.app` | `/api/i/...` |
 
-With no variables set the app uses the same-origin `/api/user` and
-`/api/bills` paths, which the nginx config and `vercel.json` rewrites proxy
-to the services. When calling the services cross-origin, update the CSP
-`connect-src`/nginx allow-list accordingly.
+For the Vercel/browser deployment keep the same-origin proxy values
+(`/api/user`, `/api/bills`, empty identity base): the session cookie is
+host-only and `SameSite=Lax`, so it is only sent back to the origin that set
+it. Pointing `VITE_USER_API_URL`/`VITE_BILL_API_URL` directly at the service
+origins makes the calls cross-site and the browser will not store or send the
+cookie. The nginx config and `vercel.json` rewrites forward the proxy paths
+to the services, so requests still reach the service even though the browser
+URL shows the frontend origin.
+
+The linen identity links are public (no cookie), so
+`VITE_IDENTITY_API_URL=https://bill-service-puce.vercel.app/api` may be used
+when the QR/live links should name the service directly.
 
 ## Docker & VPS deployment
 

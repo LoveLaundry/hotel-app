@@ -80,19 +80,28 @@ const shared = {
   withCredentials: true,
 } as const
 
-/** Sign-in, session status, and hotel client auth. */
+/**
+ * Sign-in, session status, and hotel client auth.
+ *
+ * Owner: user-service (`/client/auth/*` at
+ * https://love-laundry-user-service.vercel.app). The default `/api/user` is
+ * the same-origin proxy path; direct cross-origin calls are only usable when
+ * the session cookie is configured for a shared parent domain.
+ */
 export const authApi = createApiClient(
-  // Base from VITE_USER_API_URL. For cross-origin deployments set it to the
-  // user-service URL (e.g. https://love-laundry-user-service.vercel.app).
   import.meta.env.VITE_USER_API_URL ?? '/api/user',
   { ...shared, config: { timeout: 10000 } },
 )
 
-/** Operational data (bills, gate passes, linens, ...). */
+/**
+ * Operational data (bills, gate passes, linens, ...).
+ *
+ * Owner: bill-service (`/client-portal/*` at
+ * https://bill-service-puce.vercel.app, served at the root with no
+ * `/api/bills` prefix). The default `/api/bills` is the same-origin proxy
+ * path kept for the host-only session cookie.
+ */
 export const dataApi = createApiClient(
-  // Base from VITE_BILL_API_URL. For cross-origin deployments set it to the
-  // bill-service URL (e.g. https://bill-service-puce.vercel.app); the bill
-  // service serves its routes at its root, with no /api/bills prefix.
   import.meta.env.VITE_BILL_API_URL ?? '/api/bills',
   { ...shared, config: { timeout: 15000 } },
 )
