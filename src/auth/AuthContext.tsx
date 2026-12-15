@@ -5,11 +5,13 @@ import { appConfig } from '../config/app'
 import {
   clearSession,
   clearSessionNotice,
+  clearToken,
   expiresAtFromToken,
   isSessionExpired,
   readSession,
   rememberSessionNotice,
   writeSession,
+  writeToken,
   type Session,
   type SessionUser,
 } from '../session'
@@ -105,11 +107,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reloadAssociations = useCallback(() => setAssociationsAttempt((current) => current + 1), [])
 
   const signOut = useCallback(() => {
-    // Best-effort: ask the API to clear the httpOnly session cookie too.
+    // Best-effort: ask the API to clear the session too. The token stays
+    // readable until that request has been sent, then it is dropped.
     // Local state is cleared regardless of the outcome.
     const path = appConfig.authKind === 'client' ? '/client/auth/logout' : '/auth/logout'
-    void authApi.post(path).catch(() => undefined)
-    clearSession()
+    const logout = authApi.post(path).catch(() => undefined)
+    clearSession({ keepToken: true })
+    void logout.finally(clearToken)
     clearFeatureCache()
     setSession(null)
     setLaundries([])
@@ -158,10 +162,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('This account is not linked to a customer record. Contact your provider.')
     }
 
-    // The JWT itself is never stored — it lives in the httpOnly cookie the
-    // login response just set. Prove the browser kept it before navigating:
-    // a dropped cookie (blocked cookies, a proxy that strips Set-Cookie) would
-    // otherwise bounce straight back here with no explanation.
+    // Persist the access token so the API client can send it as a Bearer
+    // header (this is what keeps cross-origin service URLs working), then
+    // prove the server accepts it before navigating.
+    const accessToken = String(data.access_token ?? '')
+    if (accessToken) writeToken(accessToken)
     try {
       await authApi.get(appConfig.statusPath)
     } catch (caught) {
@@ -169,16 +174,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (statusCode === 401 || statusCode === 403) {
         clearSession()
         throw new Error(
-          'The server accepted this sign-in but the browser did not keep the session cookie. Allow cookies for this site, then try again.',
+          'The server accepted this sign-in but the session could not be confirmed. If this keeps happening, check the API URL and allow cookies for this site, then try again.',
         )
       }
       // A network blip should not reject valid credentials; the shell retries.
     }
     clearSessionNotice()
 
-    // The JWT itself is never stored — it lives in the httpOnly cookie the
-    // login response just set. Only its expiry is kept for the UI countdown.
-    const next = { user, expiresAt: expiresAtFromToken(String(data.access_token ?? '')) }
+    // Only the decoded expiry is kept in the session envelope for the UI
+    // countdown; the token itself lives under its own storage key.
+    const next = { user, expiresAt: expiresAtFromToken(accessToken) }
     setSession(writeSession(next))
     rememberLaundry(user.laundry)
     writeJson(STORAGE_KEYS.lastSignIn, { at: new Date().toISOString(), name: user.name })
@@ -239,7 +244,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           rememberSessionNotice(
             status === 403
               ? 'This account is no longer allowed to sign in. Contact your administrator.'
-              : 'The session could not be confirmed by the server. The browser may not be keeping the session cookie.',
+              : 'The session could not be confirmed by the server. Sign in again.',
           )
           signOut()
         }

@@ -1,15 +1,18 @@
 /**
  * Session storage for this app only.
  *
- * Each app uses its own key (`ll_hotel_session`) instead of the shared
- * `ll_token` used by the laundry app. If two apps are ever served from one
- * host, neither can read the other's session or hand a token to the wrong API.
+ * Each app uses its own keys (`ll_hotel_session`, `ll_hotel_token`) instead of
+ * the shared `ll_token` used by the laundry app. If two apps are ever served
+ * from one host, neither can read the other's session or hand a token to the
+ * wrong API.
  *
- * The access token itself is NEVER stored here: user-service issues it inside
- * an httpOnly `ll_session` cookie, so only the cookie jar (invisible to
- * page script) holds the credential. What remains in localStorage is the
- * non-secret session envelope — who is signed in, when the token expires,
- * and a per-login id used purely as a client cache scope.
+ * The access token is kept in `ll_hotel_token` so API calls can authenticate
+ * with a Bearer header (the same approach as quotations-ui). That is what
+ * makes absolute cross-origin service URLs usable, because a host-only
+ * `SameSite=Lax` cookie cannot follow those calls. The httpOnly `ll_session`
+ * cookie remains in play as a second credential wherever the API is
+ * same-origin. `ll_hotel_session` holds the non-secret envelope — who is
+ * signed in, when the token expires, and a per-login id used as a cache scope.
  */
 export interface SessionUser {
   name: string
@@ -31,6 +34,7 @@ export interface Session {
 export type SessionDraft = Omit<Session, 'sid'> & { sid?: string }
 
 const KEY = 'll_hotel_session'
+const TOKEN_KEY = 'll_hotel_token'
 
 function newSid(): string {
   const c = globalThis.crypto as Crypto | undefined
@@ -89,8 +93,39 @@ export function writeSession(session: SessionDraft): Session {
   return next
 }
 
-export function clearSession(): void {
+/**
+ * Drop the stored session. The access token goes with it unless the caller
+ * still needs it for an in-flight request (sign-out sends its logout call
+ * first and clears the token when that request settles).
+ */
+export function clearSession(options: { keepToken?: boolean } = {}): void {
   localStorage.removeItem(KEY)
+  if (!options.keepToken) clearToken()
+}
+
+/** The stored access token, or null when signed out / storage is disabled. */
+export function readToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function writeToken(token: string): void {
+  try {
+    localStorage.setItem(TOKEN_KEY, token)
+  } catch {
+    // Storage disabled: same-origin deployments still hold the cookie.
+  }
+}
+
+export function clearToken(): void {
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // ignore
+  }
 }
 
 /**
@@ -130,12 +165,12 @@ export function clearSessionNotice(): void {
 }
 
 /**
- * Bearer-token provider for the shared API client. Always null now — the
- * credential lives in the httpOnly cookie — but kept so the client contract
- * (and any non-browser caller) stays unchanged.
+ * Bearer-token provider for the shared API client. Attached only to the
+ * portal paths the caller marks safe (see `isSafePortalPath`), so the hotel
+ * token can never leak onto an unrelated route.
  */
 export function getToken(): string | null {
-  return null
+  return readToken()
 }
 
 /** Stable per-login scope for client caches; changes only on sign-in. */

@@ -6,7 +6,7 @@ it talks to the existing services and owns no data of its own.
 - **Deploy target:** hotel.lovelaundry.lk
 - **Dev port:** 5175
 - **Sign-in:** `POST /client/auth/login`
-- **Session storage:** `ll_hotel_session` (namespaced — never shared with another app)
+- **Session storage:** `ll_hotel_session` (envelope) and `ll_hotel_token` (access token, namespaced — never shared with another app)
 
 ## Current endpoints
 
@@ -61,14 +61,13 @@ Which service owns which call:
 | `/client-portal/*` (`dataApi`) | bill-service | `https://bill-service-puce.vercel.app` | `/client-portal/...` (no `/api/bills`) |
 | linen identity / QR | bill-service | `https://bill-service-puce.vercel.app` | `/api/i/...` |
 
-For the Vercel/browser deployment keep the same-origin proxy values
-(`/api/user`, `/api/bills`, empty identity base): the session cookie is
-host-only and `SameSite=Lax`, so it is only sent back to the origin that set
-it. Pointing `VITE_USER_API_URL`/`VITE_BILL_API_URL` directly at the service
-origins makes the calls cross-site and the browser will not store or send the
-cookie. The nginx config and `vercel.json` rewrites forward the proxy paths
-to the services, so requests still reach the service even though the browser
-URL shows the frontend origin.
+This follows the same convention as `quotations-ui`: the variables stay
+unset in deployments and the relative proxy defaults are used. Absolute
+service URLs also work, because the API client authenticates with the Bearer
+token stored in `ll_hotel_token` (the same approach as `quotations-ui`), so a
+response cookie is not required. The httpOnly `ll_session` cookie stays in
+play as a second credential wherever the API is same-origin. The nginx config
+and `vercel.json` rewrites forward the proxy paths to the services.
 
 The linen identity links are public (no cookie), so
 `VITE_IDENTITY_API_URL=https://bill-service-puce.vercel.app/api` may be used

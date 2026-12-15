@@ -1,5 +1,5 @@
 import { authApi } from '../api/client'
-import { expiresAtFromToken, type SessionDraft, type SessionUser } from '../session'
+import { expiresAtFromToken, writeToken, type SessionDraft, type SessionUser } from '../session'
 import { assertHotelRole, isHotelRole, normalizeAssociations } from '../features/feature-pack/utils'
 
 /**
@@ -54,6 +54,9 @@ export async function switchLaundry(laundryId: string): Promise<SessionDraft> {
   if (!user.clientName) {
     throw new Error('That laundry did not return a customer record.')
   }
-  // The rotated JWT is in the httpOnly cookie; only its expiry is kept.
-  return { user, expiresAt: expiresAtFromToken(String(data.access_token ?? '')) }
+  // The switch rotates the JWT: keep the new one for the Bearer header and
+  // the cookie jar, and store only its expiry in the session envelope.
+  const accessToken = String(data.access_token ?? '')
+  if (accessToken) writeToken(accessToken)
+  return { user, expiresAt: expiresAtFromToken(accessToken) }
 }

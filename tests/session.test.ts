@@ -11,11 +11,15 @@ const store = new Map<string, string>()
 
 const {
   clearSession,
+  clearToken,
   expiresAtFromToken,
+  getToken,
   isSessionExpired,
   readSession,
+  readToken,
   sessionScope,
   writeSession,
+  writeToken,
 } = await import('../src/session')
 
 function fakeJwt(expSeconds: number): string {
@@ -50,6 +54,27 @@ test('a legacy session carrying a JWT is migrated: token dropped, expiry kept', 
   assert.equal(session!.user.name, 'Old')
   // The stored copy no longer contains the credential.
   assert.equal((store.get('ll_hotel_session') ?? '').includes('"token"'), false)
+})
+
+test('the access token is namespaced, readable, and cleared with the session', () => {
+  clearSession()
+  writeToken('jwt-1')
+  assert.equal(readToken(), 'jwt-1')
+  assert.equal(getToken(), 'jwt-1')
+
+  // The session envelope never carries the credential.
+  writeSession({ user: { name: 'A', role: 'r' }, expiresAt: null })
+  assert.equal((store.get('ll_hotel_session') ?? '').includes('jwt-1'), false)
+
+  clearSession()
+  assert.equal(readToken(), null)
+
+  // Sign-out keeps the token until its logout request has been sent.
+  writeToken('jwt-2')
+  clearSession({ keepToken: true })
+  assert.equal(readToken(), 'jwt-2')
+  clearToken()
+  assert.equal(readToken(), null)
 })
 
 test('expiresAtFromToken decodes exp and tolerates garbage', () => {

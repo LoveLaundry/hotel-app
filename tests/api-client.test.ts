@@ -3,6 +3,15 @@ import test from 'node:test'
 
 import axios from 'axios'
 import { dataApi, idempotentWrite } from '../src/api/client'
+import { clearSession, writeToken } from '../src/session'
+
+// Minimal localStorage stand-in for the token storage in session.ts.
+const store = new Map<string, string>()
+;(globalThis as { localStorage?: unknown }).localStorage = {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, String(v)),
+  removeItem: (k: string) => void store.delete(k),
+}
 
 interface SentConfig {
   headers: Record<string, unknown>
@@ -87,11 +96,20 @@ test('GET requests carry no idempotency key', async () => {
   assert.equal(sent[0].headers['X-Idempotency-Key'], undefined)
 })
 
-test('requests send cookies cross-origin and never attach a Bearer token', async () => {
-  // The session JWT lives in an httpOnly cookie; the client must not put a
-  // token in web storage or on the Authorization header.
-  assert.equal(dataApi.defaults.withCredentials, true)
+test('portal requests carry the stored Bearer token, other paths never do', async () => {
   sent.length = 0
-  await dataApi.get('/cookie-auth')
-  assert.equal(sent[0].headers['Authorization'], undefined)
+  writeToken('hotel-token-1')
+  await dataApi.get('/client-portal/linens/LL-0001')
+  assert.equal(sent[0].headers['Authorization'], 'Bearer hotel-token-1')
+
+  // A path outside the portal must never receive the hotel token.
+  await dataApi.get('/today')
+  assert.equal(sent[1].headers['Authorization'], undefined)
+
+  // Cookies stay enabled as a second credential for same-origin APIs.
+  assert.equal(dataApi.defaults.withCredentials, true)
+
+  clearSession()
+  await dataApi.get('/client-portal/linens/LL-0001')
+  assert.equal(sent[2].headers['Authorization'], undefined)
 })

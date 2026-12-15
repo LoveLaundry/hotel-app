@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { clearSession, expiresAtFromToken, readSession, rememberSessionNotice, writeSession } from '../session'
+import { clearSession, expiresAtFromToken, getToken, readSession, rememberSessionNotice, writeSession, writeToken } from '../session'
 import { createApiClient, errorStatus, normalizeError } from '../ll_web'
 import { createIdempotencyKey, isSafePortalPath } from '../features/feature-pack/utils'
 
@@ -12,8 +12,8 @@ export { errorStatus }
  * dead. Single-flight so parallel queries share one refresh request.
  *
  * The refreshed JWT arrives in the response body AND as a fresh httpOnly
- * cookie; only the decoded expiry is kept in localStorage — the token itself
- * is never written to web storage.
+ * cookie. The body token is written to this app's token storage so the retry
+ * (and later calls, including cross-origin ones) can authenticate with it.
  */
 let refreshInFlight: Promise<boolean> | null = null
 
@@ -23,6 +23,7 @@ function refreshClientToken(): Promise<boolean> {
       const response = await authApi.post('/client/auth/refresh')
       const token = String((response.data as { access_token?: unknown })?.access_token ?? '')
       if (!token) return false
+      writeToken(token)
       const expiresAt = expiresAtFromToken(token)
       const session = readSession()
       if (session) {
@@ -68,9 +69,10 @@ function isStatusRequest(url: string): boolean {
 // refresh itself fails. Registered after createApiClient so it sees the 401
 // before any teardown runs.
 const shared = {
-  // Always null: the credential is the httpOnly cookie, sent via
-  // withCredentials. No Bearer header is attached to requests.
-  getToken: () => null,
+  // Bearer token from this app's storage, attached only to portal paths.
+  // withCredentials stays on so the httpOnly cookie also works wherever the
+  // API is same-origin.
+  getToken,
   isSafePath: isSafePortalPath,
   onUnauthorized: () => {},
   // Hotel writes are idempotent by design: a retry after a timeout must not
