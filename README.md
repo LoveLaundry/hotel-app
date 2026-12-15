@@ -52,11 +52,21 @@ shows a "Camera cannot start on this address" notice.
 ## Build-time environment
 
 Public `VITE_*` variables are inlined at build time (see `.env.example`).
+For the Vercel deployment the variables must point at the deployed service
+URLs, so the app calls the services directly instead of going through the
+frontend origin:
+
+- `VITE_USER_API_URL=https://love-laundry-user-service.vercel.app`
+- `VITE_BILL_API_URL=https://bill-service-puce.vercel.app`
+- `VITE_IDENTITY_API_URL=https://bill-service-puce.vercel.app/api`
+
+The bill service serves its routes at its root (no `/api/bills` prefix),
+and its public identity routes under `/api/i/...`.
+
 With no variables set the app uses the same-origin `/api/user` and
 `/api/bills` paths, which the nginx config and `vercel.json` rewrites proxy
-to the services — this is the correct production configuration. Set absolute
-service URLs only for local development against remote backends, and update
-the CSP `connect-src`/nginx allow-list if you do.
+to the services. When calling the services cross-origin, update the CSP
+`connect-src`/nginx allow-list accordingly.
 
 ## Docker & VPS deployment
 

@@ -82,14 +82,17 @@ const shared = {
 
 /** Sign-in, session status, and hotel client auth. */
 export const authApi = createApiClient(
-  // Same origin in production: nginx proxies /api/user to user-service.
+  // Base from VITE_USER_API_URL. For cross-origin deployments set it to the
+  // user-service URL (e.g. https://love-laundry-user-service.vercel.app).
   import.meta.env.VITE_USER_API_URL ?? '/api/user',
   { ...shared, config: { timeout: 10000 } },
 )
 
 /** Operational data (bills, gate passes, linens, ...). */
 export const dataApi = createApiClient(
-  // Same origin in production: nginx proxies /api/bills to bill_service.
+  // Base from VITE_BILL_API_URL. For cross-origin deployments set it to the
+  // bill-service URL (e.g. https://bill-service-puce.vercel.app); the bill
+  // service serves its routes at its root, with no /api/bills prefix.
   import.meta.env.VITE_BILL_API_URL ?? '/api/bills',
   { ...shared, config: { timeout: 15000 } },
 )
