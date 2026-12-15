@@ -247,7 +247,7 @@ export function AppShell() {
               <NotificationBell remote={remoteNotices} />
               <button
                 type="button"
-                className="btn btn-ghost fp-icon-button fp-topbar-action"
+                className="btn btn-ghost fp-icon-button fp-topbar-action topbar-optional"
                 onClick={() => setShortcutsOpen(true)}
                 aria-label="Keyboard shortcuts and accessibility options"
                 title="Shortcuts (?)"
@@ -256,7 +256,7 @@ export function AppShell() {
               </button>
               <button
                 type="button"
-                className="btn btn-ghost fp-icon-button fp-topbar-action"
+                className="btn btn-ghost fp-icon-button fp-topbar-action topbar-optional"
                 onClick={() => setFeaturesOpen(true)}
                 aria-label="Open feature guide"
                 title="Feature guide"
@@ -294,7 +294,9 @@ export function AppShell() {
 
               <ThemeSwitcher compact className="fp-topbar-theme" />
 
-              <ScopeBadge label={scope} />
+              <span className="topbar-optional">
+                <ScopeBadge label={scope} />
+              </span>
 
               <div className="app-user">
                 <span className="app-avatar" aria-hidden="true">
@@ -345,6 +347,10 @@ export function AppShell() {
 
       <Drawer open={drawerOpen} title="Navigation" side="left" onClose={() => setDrawerOpen(false)}>
         <NavList pathname={location.pathname} variant="drawer" onNavigate={() => setDrawerOpen(false)} />
+        {/* The topbar hides these on phones; the drawer keeps them reachable. */}
+        <div className="fp-drawer-tools">
+          <ThemeSwitcher className="fp-drawer-theme" />
+        </div>
         <button
           type="button"
           className="sidebar-link"

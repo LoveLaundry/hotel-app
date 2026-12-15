@@ -334,6 +334,8 @@
 .fp-drawer-head h2 { font-family: var(--font-display); font-size: 1rem; }
 .fp-drawer-body { flex: 1; overflow-y: auto; padding: 1rem; }
 .fp-drawer-actions { display: flex; gap: 0.5rem; margin-top: 1.25rem; border-top: 1px solid var(--border); padding-top: 0.9rem; }
+.fp-drawer-tools { display: flex; align-items: center; margin-top: 0.75rem; }
+.fp-drawer-theme select { max-width: none; }
 .fp-icon-button { position: relative; min-height: 30px; width: 30px; padding: 0; }
 .fp-icon-button svg { width: 15px; height: 15px; }
 

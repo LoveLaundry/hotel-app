@@ -1543,6 +1543,28 @@ a {
   }
 }
 
+/* Phones: the topbar cannot fit every control. Keep the primary ones and let
+   the drawer carry the rest (theme switcher included) instead of clipping. */
+@media (max-width: 760px) {
+  .topbar-actions {
+    min-width: 0;
+    gap: 0.3rem;
+  }
+
+  .topbar-actions .topbar-optional,
+  .topbar-actions .ll-theme-switcher {
+    display: none;
+  }
+
+  .topbar-actions .select-wrap {
+    max-width: 8.5rem;
+  }
+
+  .topbar-actions .select-wrap .scope-select {
+    max-width: 100%;
+  }
+}
+
 /* ── Semantic overrides for utility-class pages ─────────────────────────── */
 .bg-slate-50 { background-color: var(--surface-2) !important; }
 .bg-white { background-color: var(--surface) !important; }
