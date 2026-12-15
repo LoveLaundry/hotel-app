@@ -102,7 +102,7 @@ export const authApi = createApiClient(
  * path kept for the host-only session cookie.
  */
 export const dataApi = createApiClient(
-  import.meta.env.VITE_BILL_API_URL ?? '/api/bills',
+  import.meta.env.BILL_API_URL ?? '/api/bills',
   { ...shared, config: { timeout: 15000 } },
 )
 
