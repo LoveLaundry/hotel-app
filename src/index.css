@@ -71,7 +71,7 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.5;is-hotel
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'cv02', 'cv03', 'cv04';
@@ -1079,10 +1079,12 @@ a {
 
 .auth-visual.is-shop {
   background-image: url('/images/wash-fold.jpg');
+  height: 90%;
 }
 
 .auth-visual.is-hotel {
   background-image: url('/images/pickup-delivery.jpg');
+  height: 90%;
 }
 
 .visual-top {
