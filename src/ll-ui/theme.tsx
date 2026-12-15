@@ -60,36 +60,33 @@ const BY_ID = new Map(THEMES.map(t => [t.id, t] as const));
 
 /** Inline this in <head> before stylesheets to eliminate theme flash. */
 export const THEME_INIT_SCRIPT = `(function(){try{
-var ids=['light','dark','light-crimson','dark-crimson','light-ember','dark-ember','light-amber','dark-amber','light-gold','dark-gold','light-lime','dark-lime','light-emerald','dark-emerald','light-forest','dark-forest','light-teal','dark-teal','light-rose','dark-rose'];
+var ids=['light-crimson','dark-crimson','light','dark','light-ember','dark-ember','light-amber','dark-amber','light-gold','dark-gold','light-lime','dark-lime','light-emerald','dark-emerald','light-forest','dark-forest','light-teal','dark-teal','light-rose','dark-rose'];
 var t=localStorage.getItem('${THEME_STORAGE_KEY}');
-if(ids.indexOf(t)<0){
-  var legacy=localStorage.getItem('${LEGACY_KEY}');
-  if(legacy==='dark'||legacy==='nightblue'||legacy==='contrast-dark'){t='dark';}
-  else if(legacy==='light'||legacy==='contrast'||legacy==='ocean'||legacy==='forest'||legacy==='sepia'||legacy==='slate'){t='light';}
-  else{t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}
+if(!t || ids.indexOf(t)<0 || t==='light' || t==='dark'){
+  var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  t = isDark ? 'dark-crimson' : 'light-crimson';
 }
 var mode=t.indexOf('dark')===0?'dark':'light';
 var r=document.documentElement;
 r.setAttribute('data-theme',t);r.style.colorScheme=mode;r.classList.toggle('dark',mode==='dark');
-}catch(e){document.documentElement.setAttribute('data-theme','light')}})();`;
+}catch(e){document.documentElement.setAttribute('data-theme','light-crimson')}})();`;
 
 const modeOf = (id: string): Appearance => BY_ID.get(id)?.mode ?? 'light';
 
 function systemTheme(): ThemeId {
   if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
+    return 'dark-crimson';
   }
-  return 'light';
+  return 'light-crimson';
 }
 
 function readTheme(): ThemeId {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored && IDS.indexOf(stored) >= 0) return stored as ThemeId;
+    if (stored && IDS.indexOf(stored) >= 0 && stored !== 'light' && stored !== 'dark') return stored as ThemeId;
     const legacy = localStorage.getItem(LEGACY_KEY);
     if (legacy) {
-      if (DARK_LEGACY.indexOf(legacy) >= 0) return 'dark';
-      if (['light', 'contrast', 'ocean', 'forest', 'sepia', 'slate'].indexOf(legacy) >= 0) return 'light';
+      if (DARK_LEGACY.indexOf(legacy) >= 0) return 'dark-crimson';
     }
   } catch {
     /* storage unavailable — fall through to system preference */
@@ -115,7 +112,7 @@ interface ThemeContextValue {
 }
 
 const fallback: ThemeContextValue = {
-  theme: 'light',
+  theme: 'light-crimson',
   appearance: 'light',
   isDark: false,
   setTheme: () => {},
