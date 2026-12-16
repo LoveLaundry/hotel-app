@@ -18,6 +18,13 @@ interface Response {
   items: Invoice[]
 }
 
+const SORT_OPTIONS = [
+  { value: 'created_at', label: 'Newest' },
+  { value: 'total_outstanding', label: 'Outstanding' },
+  { value: 'total_amount', label: 'Invoice total' },
+  { value: 'invoice_no', label: 'Invoice number' },
+]
+
 const STATUS_OPTIONS = [
   { value: 'ISSUED', label: 'Issued' },
   { value: 'PARTIALLY_PAID', label: 'Partially paid' },
@@ -216,8 +223,8 @@ export function InvoicesPage() {
         filters={filters}
         onChange={set}
         statusOptions={STATUS_OPTIONS}
+        sortOptions={SORT_OPTIONS}
         showDates={false}
-        showSort={false}
       />
       {isActive ? (
         <p className="fp-filter-scope" role="note">
