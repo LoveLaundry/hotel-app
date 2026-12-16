@@ -1,6 +1,8 @@
 export interface NavItem {
   path: string
   label: string
+  /** Sidebar grouping, in the order the sections first appear. */
+  section: string
   /** The real endpoint this screen will consume. */
   endpoint: string
   blurb: string
@@ -18,42 +20,49 @@ export const appConfig = {
   nav: [
     {
       "path": "/",
+      "section": "Operations",
       "label": "Overview",
       "endpoint": "GET /client-portal/summary",
       "blurb": "This month at a glance: pieces in, pieces out, amount due."
     },
     {
       "path": "/gate-passes",
+      "section": "Operations",
       "label": "Gate passes",
       "endpoint": "GET /client-portal/gate-passes",
       "blurb": "Every collection from your property, with piece counts."
     },
     {
       "path": "/linens",
+      "section": "Operations",
       "label": "Linen tags",
       "endpoint": "GET /client-portal/linens",
       "blurb": "Your tagged linen, live status, and scan history per tag."
     },
     {
       "path": "/scan",
+      "section": "Operations",
       "label": "Scan session",
       "endpoint": "POST /client-portal/linens/{id}/scan",
       "blurb": "Batch scan linen leaving for the laundry or coming back to the hotel."
     },
     {
       "path": "/deliveries",
+      "section": "Operations",
       "label": "Incoming deliveries",
       "endpoint": "GET /client-portal/deliveries",
       "blurb": "Laundry deliveries received at your property, and what was short."
     },
     {
       "path": "/invoices",
+      "section": "Billing",
       "label": "Invoices",
       "endpoint": "GET /client-portal/bills",
       "blurb": "Invoices and their settlement status."
     },
     {
       "path": "/notifications",
+      "section": "Account",
       "label": "Notifications",
       "endpoint": "GET /client-portal/notifications",
       "blurb": "Outstanding invoices, ready collections and deliveries on the way."

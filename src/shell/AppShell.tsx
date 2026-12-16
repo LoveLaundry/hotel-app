@@ -64,6 +64,17 @@ function currentPageLabel(pathname: string): string {
 
 type NavVariant = 'sidebar' | 'drawer'
 
+/** Sections keep their first-seen order; items keep the order in appConfig. */
+const NAV_GROUPS = appConfig.nav.reduce<{ section: string; items: (typeof appConfig.nav)[number][] }[]>(
+  (groups, item) => {
+    const group = groups.find((entry) => entry.section === item.section)
+    if (group) group.items.push(item)
+    else groups.push({ section: item.section, items: [item] })
+    return groups
+  },
+  [],
+)
+
 function NavList({
   pathname,
   variant,
@@ -80,35 +91,48 @@ function NavList({
       className={variant === 'drawer' ? 'fp-drawer-nav' : 'sidebar-nav'}
       aria-label={variant === 'drawer' ? 'Mobile navigation' : 'Main navigation'}
     >
-      {appConfig.nav.map((item) => {
-        const Icon = NAV_ICONS[item.path] ?? LayoutDashboard
+      {NAV_GROUPS.map((group) => {
+        const headingId = `nav-${variant}-${group.section.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+        const showHeading = variant === 'drawer' || !collapsed
         return (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === '/'}
-            className={({ isActive }) => clsx('sidebar-link', isActive && 'is-active')}
-            aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
-            title={collapsed ? item.label : undefined}
-            onClick={() => {
-              // The scan screen needs the camera. Asking here keeps the
-              // getUserMedia call inside the navigation tap, which is the only
-              // way iOS Safari will show its permission prompt.
-              if (item.path === '/scan' && !isCurrent(pathname, item.path)) {
-                promptForCameraPermission()
-              }
-              onNavigate?.()
-            }}
-          >
-            <Icon aria-hidden="true" />
-            {variant === 'sidebar' && collapsed ? (
-              <span className="sr-only">{item.label}</span>
-            ) : variant === 'sidebar' ? (
-              <TruncatedText value={item.label} max={22} />
-            ) : (
-              item.label
-            )}
-          </NavLink>
+          <div className="nav-group" key={group.section} role="group" aria-labelledby={showHeading ? headingId : undefined}>
+            {showHeading ? (
+              <p id={headingId} className={variant === 'drawer' ? 'fp-drawer-section' : 'sidebar-section'}>
+                {group.section}
+              </p>
+            ) : null}
+            {group.items.map((item) => {
+              const Icon = NAV_ICONS[item.path] ?? LayoutDashboard
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.path === '/'}
+                  className={({ isActive }) => clsx('sidebar-link', isActive && 'is-active')}
+                  aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
+                  title={collapsed ? item.label : undefined}
+                  onClick={() => {
+                    // The scan screen needs the camera. Asking here keeps the
+                    // getUserMedia call inside the navigation tap, which is the only
+                    // way iOS Safari will show its permission prompt.
+                    if (item.path === '/scan' && !isCurrent(pathname, item.path)) {
+                      promptForCameraPermission()
+                    }
+                    onNavigate?.()
+                  }}
+                >
+                  <Icon aria-hidden="true" />
+                  {variant === 'sidebar' && collapsed ? (
+                    <span className="sr-only">{item.label}</span>
+                  ) : variant === 'sidebar' ? (
+                    <TruncatedText value={item.label} max={22} />
+                  ) : (
+                    item.label
+                  )}
+                </NavLink>
+              )
+            })}
+          </div>
         )
       })}
     </nav>
@@ -238,7 +262,6 @@ export function AppShell() {
           </button>
         </div>
 
-        <p className="sidebar-section">{collapsed ? <span className="sr-only">Workspace</span> : 'Workspace'}</p>
         <NavList pathname={location.pathname} variant="sidebar" collapsed={collapsed} />
 
         <div className="sidebar-bottom">

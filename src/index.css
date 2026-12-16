@@ -3600,3 +3600,38 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
     padding: 0.25rem 0.9rem;
   }
 }
+
+/* Grouped navigation: Operations / Billing / Account. */
+.nav-group {
+  display: grid;
+  gap: 2px;
+}
+
+.sidebar-nav .nav-group + .nav-group {
+  margin-top: 0.35rem;
+}
+
+.sidebar-nav .nav-group:first-child .sidebar-section {
+  margin-top: 0.6rem;
+}
+
+.fp-drawer-section {
+  margin: 0.9rem 0 0.35rem;
+  padding: 0 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.fp-drawer-nav .nav-group:first-child .fp-drawer-section {
+  margin-top: 0;
+}
+
+/* Collapsed rail: no room for labels, so a divider separates the groups. */
+.app-shell.is-sidebar-collapsed .sidebar-nav .nav-group + .nav-group {
+  margin-top: 0.45rem;
+  border-top: 1px solid var(--sidebar-border);
+  padding-top: 0.45rem;
+}
