@@ -19,6 +19,7 @@ interface Invoice {
   total_paid: number
   total_outstanding: number
   status: string
+  payment_status?: string
   date_from?: string | null
   date_to?: string | null
   notes?: string | null
@@ -57,7 +58,8 @@ interface InvoiceDetail extends Invoice {
 
 const STATUS_OPTIONS = [
   { value: 'ISSUED', label: 'Issued' },
-  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'PARTIALLY_PAID', label: 'Partially paid' },
+  { value: 'PAID', label: 'Paid' },
 ]
 
 function InvoiceDetailBody({ id }: { id: string }) {
@@ -69,7 +71,8 @@ function InvoiceDetailBody({ id }: { id: string }) {
         <div className="fp-invoice-detail">
           <div className="fp-detail-grid">
             <div><span>Invoice</span><strong>{data.invoice_no}</strong></div>
-            <div><span>Status</span><StatusChip status={data.status} /></div>
+            <div><span>Payment</span><StatusChip status={data.payment_status ?? data.status} /></div>
+            <div><span>Document</span><StatusChip status={data.status} /></div>
             <div><span>Period</span><strong>{formatDate(data.date_from)} – {formatDate(data.date_to)}</strong></div>
             <div><span>Bills</span><strong>{formatNumber(data.bill_count ?? data.bill_ids.length)}</strong></div>
             <div><span>Total</span><strong>{formatMoney(data.total_amount, currency)}</strong></div>
@@ -127,7 +130,7 @@ export function InvoicesPage() {
     setPage(0)
   }
   const params = useMemo(
-    () => serverListParams(settled, { skip: page * pageSize, limit: pageSize }),
+    () => serverListParams(settled, { skip: page * pageSize, limit: pageSize }, { statusParam: 'payment_status' }),
     [settled, page, pageSize],
   )
   const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
@@ -182,7 +185,7 @@ export function InvoicesPage() {
         onRetry={reload}
         serverPagination={pagination}
         getRowId={(row) => row.id}
-        getStatus={(row) => row.status}
+        getStatus={(row) => row.payment_status ?? row.status}
         getDate={(row) => row.created_at}
         searchText={(row) => [row.invoice_no, row.status, row.created_at, row.notes]}
         detailTitle={(row) => `Invoice ${row.invoice_no}`}
@@ -228,10 +231,10 @@ export function InvoicesPage() {
           },
           {
             key: 'status',
-            label: 'Status',
-            render: (row) => <StatusChip status={row.status} />,
-            exportValue: (row) => row.status,
-            sortValue: (row) => row.status,
+            label: 'Payment',
+            render: (row) => <StatusChip status={row.payment_status ?? row.status} />,
+            exportValue: (row) => row.payment_status ?? row.status,
+            sortValue: (row) => row.payment_status ?? row.status,
           },
         ]}
       />
