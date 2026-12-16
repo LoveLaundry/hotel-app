@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
+import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { PageHeader, StatusChip } from '../ui/kit'
 
 /** One receipt recorded by the laundry against a bill of this hotel. */
@@ -26,9 +27,14 @@ interface Response {
 export function PaymentsPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
+  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const set = (patch: Parameters<typeof setFilter>[0]) => {
+    setFilter(patch)
+    setPage(0)
+  }
   const params = useMemo(
-    () => ({ skip: page * pageSize, limit: pageSize }),
-    [page, pageSize],
+    () => serverListParams(settled, { skip: page * pageSize, limit: pageSize }),
+    [settled, page, pageSize],
   )
   const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
     '/client-portal/payments',
@@ -54,6 +60,13 @@ export function PaymentsPage() {
           </>
         }
       />
+
+      <ServerFiltersBar filters={filters} onChange={set} showSort={false} />
+      {isActive ? (
+        <p className="fp-filter-scope" role="note">
+          Filters are applied by the server across all records, not just this page.
+        </p>
+      ) : null}
 
       {rows.length > 0 ? (
         <div className="fp-list-insights" role="status">
