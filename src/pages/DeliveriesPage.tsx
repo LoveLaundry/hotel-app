@@ -125,6 +125,7 @@ export function DeliveriesPage() {
         renderDetail={(row) => {
           const totals = aggregateNestedItems(row)
           const corrections = normalizeItems<Record<string, unknown>>(row.corrections)
+          const deliveredItems = normalizeItems<Record<string, unknown>>(row.items)
           return (
             <div className="fp-detail-grid">
               <div><span>Received on</span><strong>{formatDate(row.delivery_date)}</strong></div>
@@ -133,8 +134,25 @@ export function DeliveriesPage() {
               <div><span>Status</span><DeliveryStatus status={row.status} /></div>
               <div><span>Pieces</span><strong>{formatNumber(totals.pieces)}</strong></div>
               <div><span>Corrections</span><strong>{formatNumber(corrections.length)}</strong></div>
+              {deliveredItems.length > 0 ? (
+                <div className="fp-detail-wide">
+                  <span>Delivered items</span>
+                  <ul className="fp-detail-list">
+                    {deliveredItems.map((item, index) => {
+                      const qty = Number(item.quantity ?? item.delivered_qty ?? item.qty ?? 0) || 0
+                      const label = [item.item_name ?? 'Item', item.specification].filter(Boolean).join(' · ')
+                      return (
+                        <li key={`${label}-${index}`}>
+                          <span>{String(label)}</span>
+                          <strong>{formatNumber(qty)} {String(item.unit ?? '')}</strong>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ) : null}
               {corrections.map((correction, index) => (
-                <div key={`${String(correction.id ?? index)}`} className="fp-detail-wide">
+                <div key={`${String(correction.id ?? index)}`} className="fp-detail-wide fp-detail-correction">
                   <span>Correction {index + 1}</span>
                   <strong>{String(correction.note ?? correction.reason ?? correction.status ?? 'Recorded')}</strong>
                 </div>
