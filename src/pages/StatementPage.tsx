@@ -28,6 +28,17 @@ interface StatementPayment {
   reversed_at?: string | null
 }
 
+interface StatementDispute {
+  id: string
+  invoice_no?: string | null
+  manual_bill_number?: string | null
+  reason: string
+  amount?: number | null
+  status: string
+  resolution_note?: string | null
+  created_at: string
+}
+
 interface Statement {
   client_name: string
   date_from: string
@@ -38,6 +49,7 @@ interface Statement {
   closing_balance: number
   invoices: StatementInvoice[]
   payments: StatementPayment[]
+  disputes: StatementDispute[]
   currency: string
 }
 
@@ -179,6 +191,49 @@ export function StatementPage() {
                           <td>{payment.reference ?? '—'}</td>
                           <td>{payment.bill_number ?? payment.bill_id.slice(-8)}</td>
                           <td>{payment.invoice_no ?? 'Not invoiced'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="statement-doc__section" aria-labelledby="statement-disputes">
+              <h3 id="statement-disputes">Disputes raised</h3>
+              {data.disputes.length === 0 ? (
+                <p className="fp-detail-note">No disputes were raised in this period.</p>
+              ) : (
+                <div className="data-table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Raised</th>
+                        <th>Against</th>
+                        <th>Reason</th>
+                        <th className="text-right">Amount</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.disputes.map((dispute) => (
+                        <tr key={dispute.id}>
+                          <td>{formatDate(dispute.created_at)}</td>
+                          <td>
+                            {dispute.invoice_no
+                              ? `Invoice ${dispute.invoice_no}`
+                              : dispute.manual_bill_number
+                                ? `Bill ${dispute.manual_bill_number}`
+                                : '—'}
+                          </td>
+                          <td>
+                            {dispute.reason}
+                            {dispute.resolution_note ? ` · ${dispute.resolution_note}` : ''}
+                          </td>
+                          <td className="text-right tabular-nums">
+                            {dispute.amount != null ? formatMoney(dispute.amount, data.currency) : '—'}
+                          </td>
+                          <td><StatusChip status={dispute.status} /></td>
                         </tr>
                       ))}
                     </tbody>
