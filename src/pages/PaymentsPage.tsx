@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
 import { PageHeader, StatusChip } from '../ui/kit'
@@ -86,8 +87,26 @@ export function PaymentsPage() {
             <div><span>Amount</span><strong>{formatMoney(row.amount)}</strong></div>
             <div><span>Method</span><strong>{row.payment_method ?? '—'}</strong></div>
             <div><span>Reference</span><strong>{row.reference ?? '—'}</strong></div>
-            <div><span>Bill</span><strong>{row.bill_number ?? row.bill_id.slice(-8)}</strong></div>
-            <div><span>Invoice</span><strong>{row.invoice_no ?? 'Not invoiced'}</strong></div>
+            <div>
+              <span>Bill</span>
+              <strong>
+                <Link to={`/bills?q=${encodeURIComponent(row.bill_number ?? row.bill_id)}`} className="text-link">
+                  {row.bill_number ?? row.bill_id.slice(-8)}
+                </Link>
+              </strong>
+            </div>
+            <div>
+              <span>Invoice</span>
+              <strong>
+                {row.invoice_no ? (
+                  <Link to={`/invoices?q=${encodeURIComponent(row.invoice_no)}`} className="text-link">
+                    {row.invoice_no}
+                  </Link>
+                ) : (
+                  'Not invoiced'
+                )}
+              </strong>
+            </div>
             <div><span>Status</span><StatusChip status={row.status ?? 'CONFIRMED'} /></div>
             {row.reversed_at ? <div><span>Reversed</span><strong>{formatDate(row.reversed_at)}</strong></div> : null}
           </div>
@@ -129,7 +148,15 @@ export function PaymentsPage() {
             key: 'bill',
             label: 'Bill',
             optional: true,
-            render: (row) => <TruncatedText value={row.bill_number ?? row.bill_id.slice(-8)} max={18} />,
+            render: (row) => (
+              <Link
+                to={`/bills?q=${encodeURIComponent(row.bill_number ?? row.bill_id)}`}
+                className="text-link"
+                title="Open this bill"
+              >
+                <TruncatedText value={row.bill_number ?? row.bill_id.slice(-8)} max={18} />
+              </Link>
+            ),
             exportValue: (row) => row.bill_number ?? row.bill_id,
             sortValue: (row) => row.bill_number ?? row.bill_id,
           },
@@ -138,7 +165,13 @@ export function PaymentsPage() {
             label: 'Invoice',
             render: (row) =>
               row.invoice_no ? (
-                <span className="chip chip-positive" title={`Included in ${row.invoice_no}`}>Invoiced</span>
+                <Link
+                  to={`/invoices?q=${encodeURIComponent(row.invoice_no)}`}
+                  className="chip chip-positive fp-chip-link"
+                  title={`Open invoice ${row.invoice_no}`}
+                >
+                  Invoiced
+                </Link>
               ) : (
                 <span className="chip">Not invoiced</span>
               ),

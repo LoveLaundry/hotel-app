@@ -10,6 +10,7 @@ import {
   Shirt,
   Ticket,
   Truck,
+  Wallet,
 } from 'lucide-react'
 import { Notice, PageHeader, Stat, StateBox } from '../ui/kit'
 import { formatDateTime, formatNumber } from '../features/feature-pack/utils'
@@ -46,6 +47,7 @@ const QUICK_LINKS = [
   { to: '/deliveries', label: 'Incoming deliveries', hint: 'Laundry deliveries received at your property', Icon: Truck },
   { to: '/bills', label: 'Bills', hint: 'Charges and their invoice tags', Icon: ReceiptText },
   { to: '/invoices', label: 'Invoices', hint: 'Statements that group your bills', Icon: FileText },
+  { to: '/payments', label: 'Payments', hint: 'Receipts recorded against your bills', Icon: Wallet },
 ] as const
 
 const NOTICE_META: Record<string, { Icon: typeof Bell; to: string }> = {
