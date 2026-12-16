@@ -27,6 +27,7 @@ interface Bill {
   payment_status: string
   invoice_id?: string | null
   invoice_no?: string | null
+  invoice_payment_status?: string | null
   invoiced_at?: string | null
   has_open_dispute?: boolean
 }
@@ -221,6 +222,12 @@ function BillDetailBody({ id }: { id: string }) {
           <div className="fp-detail-rows">
             {data.quotation_id ? <DetailRow label="Contract" value={data.quotation_id} /> : null}
             <DetailRow label="Invoice" value={data.invoice_no || 'Not invoiced'} />
+            {data.invoice_no ? (
+              <DetailRow
+                label="Invoice payment"
+                value={(data.invoice_payment_status ?? 'ISSUED').replaceAll('_', ' ').toLowerCase()}
+              />
+            ) : null}
             <DetailRow label="Dispute" value={data.has_open_dispute ? 'Open - under review' : 'None'} />
             {data.invoiced_at ? <DetailRow label="Invoiced on" value={formatDate(data.invoiced_at)} /> : null}
             <DetailRow label="Subtotal" value={formatMoney(data.total_amount ?? data.grand_total, currency)} />
@@ -476,18 +483,23 @@ export function BillsPage() {
           {
             key: 'invoice',
             label: 'Invoice',
-            render: (row) =>
-              row.invoice_no ? (
+            render: (row) => {
+              if (!row.invoice_no) return <span className="chip">Not invoiced</span>
+              const state = (row.invoice_payment_status ?? 'ISSUED').toUpperCase()
+              const tone =
+                state === 'PAID' ? 'chip chip-positive' : state === 'PARTIALLY_PAID' ? 'chip chip-warning' : 'chip'
+              const label =
+                state === 'PAID' ? 'Invoiced · paid' : state === 'PARTIALLY_PAID' ? 'Invoiced · partial' : 'Invoiced'
+              return (
                 <Link
                   to={`/invoices?q=${encodeURIComponent(row.invoice_no)}`}
-                  className="chip chip-positive fp-chip-link"
-                  title={`Open invoice ${row.invoice_no}`}
+                  className={`${tone} fp-chip-link`}
+                  title={`Invoice ${row.invoice_no} · ${state.replaceAll('_', ' ').toLowerCase()}`}
                 >
-                  Invoiced
+                  {label}
                 </Link>
-              ) : (
-                <span className="chip">Not invoiced</span>
-              ),
+              )
+            },
             exportValue: (row) => row.invoice_no ?? '',
             sortValue: (row) => row.invoice_no ?? '',
           },
