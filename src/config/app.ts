@@ -68,6 +68,13 @@ export const appConfig = {
       "blurb": "Bills grouped into the invoice documents sent to you."
     },
     {
+      "path": "/payments",
+      "section": "Billing",
+      "label": "Payments",
+      "endpoint": "GET /client-portal/payments",
+      "blurb": "Receipts recorded against your bills, and who they settled."
+    },
+    {
       "path": "/notifications",
       "section": "Account",
       "label": "Notifications",

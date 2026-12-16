@@ -35,6 +35,9 @@ const InvoicesPage = lazy(() =>
 const InvoicePrintPage = lazy(() =>
   import('./pages/InvoicePrintPage').then((m) => ({ default: m.InvoicePrintPage })),
 )
+const PaymentsPage = lazy(() =>
+  import('./pages/PaymentsPage').then((m) => ({ default: m.PaymentsPage })),
+)
 const NotificationsPage = lazy(() =>
   import('./pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
 )
@@ -89,6 +92,7 @@ function Router() {
           <Route path="/bills" element={<BillsPage />} />
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/invoices/:id/print" element={<InvoicePrintPage />} />
+          <Route path="/payments" element={<PaymentsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/features" element={<FeatureGuide />} />
           <Route path="*" element={<NotFoundPage />} />

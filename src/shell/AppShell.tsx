@@ -22,6 +22,7 @@ import {
   Ticket,
   Truck,
   UserRound,
+  Wallet,
   WashingMachine,
 } from 'lucide-react'
 import { appConfig } from '../config/app'
@@ -52,6 +53,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/deliveries': Truck,
   '/bills': ReceiptText,
   '/invoices': FileText,
+  '/payments': Wallet,
   '/notifications': Bell,
 }
 

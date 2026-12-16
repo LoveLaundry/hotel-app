@@ -1,0 +1,159 @@
+import { useMemo, useState } from 'react'
+import { formatDate, formatMoney, useQuery } from '../api/hooks'
+import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
+import { PageHeader, StatusChip } from '../ui/kit'
+
+/** One receipt recorded by the laundry against a bill of this hotel. */
+interface Payment {
+  id: string
+  bill_id: string
+  bill_number?: string | null
+  invoice_no?: string | null
+  amount: number
+  payment_date: string
+  payment_method?: string | null
+  reference?: string | null
+  status?: string | null
+  reversed_at?: string | null
+}
+
+interface Response {
+  total: number
+  items: Payment[]
+}
+
+export function PaymentsPage() {
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(25)
+  const params = useMemo(
+    () => ({ skip: page * pageSize, limit: pageSize }),
+    [page, pageSize],
+  )
+  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
+    '/client-portal/payments',
+    params,
+  )
+  const rows = data?.items ?? []
+  const total = data?.total ?? 0
+  const pagination = useMemo(
+    () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
+    [page, pageSize, total],
+  )
+  const pageTotal = rows.reduce((sum, row) => sum + (row.reversed_at ? 0 : row.amount), 0)
+
+  return (
+    <>
+      <PageHeader
+        title="Payments"
+        subtitle="Receipts recorded against your bills"
+        actions={
+          <>
+            <DataFreshness at={lastUpdated} loading={updating} />
+            <RefreshButton onRefresh={reload} label="Refresh payments" />
+          </>
+        }
+      />
+
+      {rows.length > 0 ? (
+        <div className="fp-list-insights" role="status">
+          <span><strong>{rows.length}</strong> receipts on this page</span>
+          <span><strong>{formatMoney(pageTotal)}</strong> received</span>
+        </div>
+      ) : null}
+
+      {truncated ? (
+        <p className="fp-inline-warning" role="status">
+          Some rows on this page were hidden because the response exceeded the safety limit. Reduce rows per page.
+        </p>
+      ) : null}
+
+      <FeatureTable
+        namespace="payments"
+        caption="Payments"
+        rows={rows}
+        loading={loading}
+        error={error}
+        onRetry={reload}
+        serverPagination={pagination}
+        getRowId={(row) => row.id}
+        getStatus={(row) => row.status ?? ''}
+        getDate={(row) => row.payment_date}
+        searchText={(row) => [row.bill_number, row.invoice_no, row.reference, row.payment_method]}
+        detailTitle={(row) => `Receipt ${formatDate(row.payment_date)}`}
+        renderDetail={(row) => (
+          <div className="fp-detail-grid">
+            <div><span>Received</span><strong>{formatDate(row.payment_date)}</strong></div>
+            <div><span>Amount</span><strong>{formatMoney(row.amount)}</strong></div>
+            <div><span>Method</span><strong>{row.payment_method ?? '—'}</strong></div>
+            <div><span>Reference</span><strong>{row.reference ?? '—'}</strong></div>
+            <div><span>Bill</span><strong>{row.bill_number ?? row.bill_id.slice(-8)}</strong></div>
+            <div><span>Invoice</span><strong>{row.invoice_no ?? 'Not invoiced'}</strong></div>
+            <div><span>Status</span><StatusChip status={row.status ?? 'CONFIRMED'} /></div>
+            {row.reversed_at ? <div><span>Reversed</span><strong>{formatDate(row.reversed_at)}</strong></div> : null}
+          </div>
+        )}
+        emptyTitle="No payments recorded"
+        emptyDetail="Receipts recorded against your bills appear here."
+        columns={[
+          {
+            key: 'date',
+            label: 'Received',
+            cardLabel: true,
+            render: (row) => formatDate(row.payment_date),
+            exportValue: (row) => row.payment_date,
+            sortValue: (row) => row.payment_date,
+          },
+          {
+            key: 'amount',
+            label: 'Amount',
+            render: (row) => <strong>{formatMoney(row.amount)}</strong>,
+            exportValue: (row) => row.amount,
+            sortValue: (row) => row.amount,
+          },
+          {
+            key: 'method',
+            label: 'Method',
+            render: (row) => row.payment_method ?? '—',
+            exportValue: (row) => row.payment_method ?? '',
+            sortValue: (row) => row.payment_method ?? '',
+          },
+          {
+            key: 'reference',
+            label: 'Reference',
+            optional: true,
+            render: (row) => <TruncatedText value={row.reference ?? '—'} max={20} />,
+            exportValue: (row) => row.reference ?? '',
+            sortValue: (row) => row.reference ?? '',
+          },
+          {
+            key: 'bill',
+            label: 'Bill',
+            optional: true,
+            render: (row) => <TruncatedText value={row.bill_number ?? row.bill_id.slice(-8)} max={18} />,
+            exportValue: (row) => row.bill_number ?? row.bill_id,
+            sortValue: (row) => row.bill_number ?? row.bill_id,
+          },
+          {
+            key: 'invoice',
+            label: 'Invoice',
+            render: (row) =>
+              row.invoice_no ? (
+                <span className="chip chip-positive" title={`Included in ${row.invoice_no}`}>Invoiced</span>
+              ) : (
+                <span className="chip">Not invoiced</span>
+              ),
+            exportValue: (row) => row.invoice_no ?? '',
+            sortValue: (row) => row.invoice_no ?? '',
+          },
+          {
+            key: 'status',
+            label: 'Status',
+            render: (row) => <StatusChip status={row.status ?? 'CONFIRMED'} />,
+            exportValue: (row) => row.status ?? 'CONFIRMED',
+            sortValue: (row) => row.status ?? 'CONFIRMED',
+          },
+        ]}
+      />
+    </>
+  )
+}
