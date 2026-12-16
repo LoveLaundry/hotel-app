@@ -4069,3 +4069,16 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
     display: none;
   }
 }
+
+/* #11: the scope pill joins the topbar only where the row has room; below
+   that the subtitle and the drawer profile carry the same information. */
+.topbar-scope {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .topbar-scope {
+    display: inline-flex;
+    align-items: center;
+  }
+}

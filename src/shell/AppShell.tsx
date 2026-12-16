@@ -352,6 +352,10 @@ export function AppShell() {
                 <ThemeSwitcher compact className="fp-topbar-theme" />
               </span>
 
+              <span className="topbar-scope">
+                <ScopeBadge label={scope} />
+              </span>
+
               <div className="app-user">
                 <span className="app-avatar" aria-hidden="true">
                   <UserRound />
