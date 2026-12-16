@@ -38,6 +38,7 @@ import {
   X,
 } from 'lucide-react'
 import clsx from 'clsx'
+import { createPortal } from 'react-dom'
 import { appConfig } from '../../config/app'
 import { useEscape, useFocusTrap, useOnlineStatus, useTableState, useSessionWarning } from './hooks'
 import { useFeatures } from './context'
@@ -339,7 +340,10 @@ export function Drawer({
   const trapRef = useFocusTrap<HTMLDivElement>(open)
   useEscape(open, onClose)
   if (!open) return null
-  return (
+  // Portalled to <body>: an ancestor with a CSS animation (the shell's fade-in)
+  // forms a stacking context, which would trap this overlay below the topbar
+  // and sidebar no matter how high its z-index is.
+  return createPortal(
     <div className="fp-overlay fp-overlay--drawer" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div
         ref={trapRef}
@@ -357,7 +361,8 @@ export function Drawer({
         </div>
         <div className="fp-drawer-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
