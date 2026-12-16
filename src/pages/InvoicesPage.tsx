@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { formatNumber } from '../features/feature-pack/utils'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
@@ -89,7 +90,13 @@ function InvoiceDetailBody({ id }: { id: string }) {
               <section key={bill.id} className="fp-invoice-bill">
                 <div className="fp-invoice-bill__head">
                   <span className="min-w-0">
-                    <strong>{bill.manual_bill_number || `BILL-${bill.id.slice(-6).toUpperCase()}`}</strong>
+                    <Link
+                      to={`/bills?q=${encodeURIComponent(bill.manual_bill_number || bill.id)}`}
+                      className="fp-invoice-bill__link"
+                      title="Open this bill"
+                    >
+                      {bill.manual_bill_number || `BILL-${bill.id.slice(-6).toUpperCase()}`}
+                    </Link>
                     <small>{formatDate(bill.created_at)}</small>
                   </span>
                   <span className="text-right">
@@ -122,9 +129,12 @@ function InvoiceDetailBody({ id }: { id: string }) {
 }
 
 export function InvoicesPage() {
+  const [searchParams] = useSearchParams()
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const { filters, settled, set: setFilter, isActive } = useServerFilters({
+    q: searchParams.get('q') ?? '',
+  })
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
     setPage(0)

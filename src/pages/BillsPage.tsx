@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Printer } from 'lucide-react'
 import { dataApi, idempotentWrite } from '../api/client'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
@@ -309,8 +310,14 @@ const SORT_OPTIONS = [
 export function BillsPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const [invoicedFilter, setInvoicedFilter] = useState<'all' | 'invoiced' | 'uninvoiced'>('all')
-  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const [searchParams] = useSearchParams()
+  const [invoicedFilter, setInvoicedFilter] = useState<'all' | 'invoiced' | 'uninvoiced'>(() => {
+    const value = searchParams.get('invoiced')
+    return value === 'true' ? 'invoiced' : value === 'false' ? 'uninvoiced' : 'all'
+  })
+  const { filters, settled, set: setFilter, isActive } = useServerFilters({
+    q: searchParams.get('q') ?? '',
+  })
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
     setPage(0)
@@ -460,7 +467,13 @@ export function BillsPage() {
             label: 'Invoice',
             render: (row) =>
               row.invoice_no ? (
-                <span className="chip chip-positive" title={`Included in ${row.invoice_no}`}>Invoiced</span>
+                <Link
+                  to={`/invoices?q=${encodeURIComponent(row.invoice_no)}`}
+                  className="chip chip-positive fp-chip-link"
+                  title={`Open invoice ${row.invoice_no}`}
+                >
+                  Invoiced
+                </Link>
               ) : (
                 <span className="chip">Not invoiced</span>
               ),

@@ -4149,3 +4149,65 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   background: var(--brand-soft);
   color: var(--brand-text);
 }
+
+/* Invoice detail: one framed block per bill, with its own item prices. */
+.fp-invoice-bills {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+.fp-invoice-bill {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 0.65rem 0.75rem;
+}
+
+.fp-invoice-bill__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 0.45rem;
+}
+
+.fp-invoice-bill__head strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.fp-invoice-bill__head small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.fp-invoice-bill__head > span:last-child strong {
+  color: var(--danger-text);
+}
+
+.fp-invoice-bill .fp-detail-list {
+  margin-top: 0.45rem;
+}
+
+.fp-invoice-bill__link {
+  color: var(--brand-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fp-invoice-bill__link:hover {
+  text-decoration: underline;
+}
+
+.fp-chip-link {
+  text-decoration: none;
+}
+
+.fp-chip-link:hover {
+  border-color: var(--brand-border);
+  color: var(--brand-text);
+}
