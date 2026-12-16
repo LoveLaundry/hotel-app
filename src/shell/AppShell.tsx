@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LogOut,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   ScanLine,
@@ -410,6 +411,42 @@ export function AppShell() {
           </div>
         </footer>
       </div>
+
+      {/* Phones: the four most-used destinations in thumb reach, plus the
+          full navigation drawer. Hidden above 640px. */}
+      <nav className="mobile-tabbar" aria-label="Primary navigation">
+        {appConfig.nav.slice(0, 4).map((item) => {
+          const Icon = NAV_ICONS[item.path] ?? LayoutDashboard
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.path === '/'}
+              className={({ isActive }) => clsx('mobile-tabbar__link', isActive && 'is-active')}
+              onClick={() => {
+                if (item.path === '/scan' && !isCurrent(location.pathname, item.path)) {
+                  promptForCameraPermission()
+                }
+              }}
+            >
+              <Icon aria-hidden="true" />
+              <span>{item.path === '/linens' ? 'Linens' : item.path === '/scan' ? 'Scan' : item.label}</span>
+            </NavLink>
+          )
+        })}
+        <button
+          type="button"
+          className={clsx(
+            'mobile-tabbar__link',
+            !appConfig.nav.slice(0, 4).some((item) => isCurrent(location.pathname, item.path)) && 'is-active',
+          )}
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Open all navigation"
+        >
+          <Menu aria-hidden="true" />
+          <span>More</span>
+        </button>
+      </nav>
 
       <Drawer open={drawerOpen} title="Navigation" side="left" onClose={() => setDrawerOpen(false)}>
         <div className="fp-drawer-profile">
