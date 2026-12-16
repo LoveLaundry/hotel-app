@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Printer } from 'lucide-react'
+import { AlertCircle, Printer } from 'lucide-react'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
+import { dataApi, idempotentWrite } from '../api/client'
 import type { Invoice, InvoiceDetail } from '../api/invoice-types'
 import { formatNumber } from '../features/feature-pack/utils'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
-import { PageHeader, StateBox, StatusChip } from '../ui/kit'
+import { Notice, PageHeader, StateBox, StatusChip } from '../ui/kit'
 
 /**
  * Invoices are documents that group bills. The Bill page is the raw charge
@@ -71,10 +72,135 @@ function PaymentProgress({
   )
 }
 
+interface InvoiceDispute {
+  id: string
+  invoice_id?: string | null
+  invoice_no?: string | null
+  reason: string
+  details?: string | null
+  amount?: number | null
+  status: string
+  resolution_note?: string | null
+  created_at: string
+}
+
+function InvoiceDisputePanel({ invoiceId, hasOpen }: { invoiceId: string; hasOpen: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [details, setDetails] = useState('')
+  const [amount, setAmount] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  if (done) {
+    return (
+      <Notice tone="success" title="Dispute submitted">
+        The laundry team will review it and update the status here.
+      </Notice>
+    )
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)} disabled={hasOpen}>
+        <AlertCircle aria-hidden="true" />
+        {hasOpen ? 'Dispute already open' : 'Report a problem with this invoice'}
+      </button>
+    )
+  }
+
+  async function submit() {
+    if (busy || reason.trim().length < 3) return
+    setBusy(true)
+    setError(null)
+    try {
+      const parsed = amount.trim() === '' ? undefined : Number(amount)
+      if (parsed !== undefined && (!Number.isFinite(parsed) || parsed < 0)) {
+        setError('Amount must be a positive number.')
+        return
+      }
+      await dataApi.post(
+        `/client-portal/invoices/${invoiceId}/dispute`,
+        { reason: reason.trim(), details: details.trim() || undefined, amount: parsed },
+        idempotentWrite(),
+      )
+      setDone(true)
+    } catch (caught: unknown) {
+      const status = (caught as { response?: { status?: number } })?.response?.status
+      setError(
+        status === 409
+          ? 'An open dispute already exists for this invoice.'
+          : status === 404
+            ? 'This invoice could not be found.'
+            : 'The dispute could not be submitted. Please try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form
+      className="fp-dispute-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void submit()
+      }}
+    >
+      <h4>Report a problem</h4>
+      <label>
+        What is wrong?
+        <input
+          className="field-input"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          maxLength={120}
+          required
+          placeholder="e.g. Amount differs from our records"
+        />
+      </label>
+      <label>
+        Details <span className="fp-muted">(optional)</span>
+        <textarea
+          className="field-input"
+          value={details}
+          onChange={(event) => setDetails(event.target.value)}
+          maxLength={4000}
+          rows={3}
+        />
+      </label>
+      <label>
+        Amount in question <span className="fp-muted">(LKR, optional)</span>
+        <input
+          className="field-input"
+          type="number"
+          min="0"
+          step="0.01"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+        />
+      </label>
+      {error ? <Notice tone="danger" title="Could not submit">{error}</Notice> : null}
+      <div className="fp-dialog-actions">
+        <button type="submit" className="btn btn-primary" disabled={busy || reason.trim().length < 3}>
+          {busy ? 'Submitting…' : 'Submit dispute'}
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
 function InvoiceDetailBody({ id }: { id: string }) {
   const { data, error, loading, reload } = useQuery<InvoiceDetail>(`/client-portal/invoices/${id}`)
+  const disputes = useQuery<{ items?: InvoiceDispute[] }>('/client-portal/disputes', { invoice_id: id })
   const navigate = useNavigate()
   const currency = 'LKR'
+  const invoiceDisputes = disputes.data?.items ?? []
+  const hasOpenDispute = invoiceDisputes.some((item) => item.status === 'OPEN' || item.status === 'UNDER_REVIEW')
   return (
     <StateBox loading={loading} error={error} onRetry={reload}>
       {data ? (
@@ -162,6 +288,34 @@ function InvoiceDetailBody({ id }: { id: string }) {
               ))}
             </ul>
           )}
+
+          {invoiceDisputes.length > 0 ? (
+            <div className="fp-disputes">
+              <h4 className="fp-detail-subheading">Disputes</h4>
+              <ul className="fp-detail-list">
+                {invoiceDisputes.map((item) => (
+                  <li key={item.id}>
+                    <span>
+                      {item.reason}
+                      {item.amount != null ? ` · ${formatMoney(item.amount, currency)}` : ''}
+                      {' · '}
+                      <StatusChip status={item.status} />
+                    </span>
+                    <strong>{formatDate(item.created_at)}</strong>
+                  </li>
+                ))}
+              </ul>
+              {invoiceDisputes
+                .filter((item) => item.resolution_note)
+                .map((item) => (
+                  <p key={`${item.id}-note`} className="fp-detail-note">
+                    Resolution: {item.resolution_note}
+                  </p>
+                ))}
+            </div>
+          ) : null}
+
+          <InvoiceDisputePanel invoiceId={id} hasOpen={hasOpenDispute} />
         </div>
       ) : null}
     </StateBox>
