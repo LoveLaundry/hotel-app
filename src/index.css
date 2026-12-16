@@ -4236,3 +4236,42 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
+
+/* Notifications inbox: filters on top, day-grouped timeline below. */
+.notification-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.notification-toolbar .fp-chip-row {
+  margin: 0;
+}
+
+.notification-groups {
+  display: grid;
+  gap: 1rem;
+}
+
+.notification-group .fp-notification-group {
+  margin: 0 0 0.4rem;
+  color: var(--text-faint);
+}
+
+.notification-inbox__item {
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.notification-inbox__item.is-unread {
+  border-left: 3px solid var(--brand);
+  background: var(--brand-soft);
+}
+
+.notification-inbox__item .notification-inbox__body {
+  flex: 1;
+}
