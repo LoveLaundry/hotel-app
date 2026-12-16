@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Copy, Search, Sparkles, X } from 'lucide-react'
 import clsx from 'clsx'
 import { PageHeader } from '../../ui/kit'
@@ -27,6 +27,35 @@ export function FeatureGuide({
     const byQuery = searchFeatures(debouncedQuery)
     return area === 'all' ? byQuery : byQuery.filter((item) => item.area === area)
   }, [debouncedQuery, area])
+
+  const searchRef = useRef<HTMLInputElement | null>(null)
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
+      if (event.key !== '/') return
+      event.preventDefault()
+      searchRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const areaLabel = (id: string) => FEATURE_AREAS.find((entry) => entry.id === id)?.label ?? id
+  const areaCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const feature of FEATURES) counts.set(feature.area, (counts.get(feature.area) ?? 0) + 1)
+    return counts
+  }, [])
+  const grouped = useMemo(() => {
+    const map = new Map<string, typeof results>()
+    for (const feature of results) {
+      const list = map.get(feature.area) ?? []
+      list.push(feature)
+      map.set(feature.area, list)
+    }
+    return [...map.entries()]
+  }, [results])
 
   const complete = assertFeatureCatalog()
 
@@ -65,7 +94,13 @@ export function FeatureGuide({
         <label className="fp-search">
           <Search size={14} aria-hidden="true" />
           <span className="sr-only">Search features</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search features or files…" aria-label="Search features" />
+          <input
+            ref={searchRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search features or files…  ( / )"
+            aria-label="Search features"
+          />
         </label>
         <div className="fp-guide-filters" role="group" aria-label="Filter features by area">
           <button type="button" className={clsx('fp-filter', area === 'all' && 'is-active')} onClick={() => setArea('all')}>
@@ -80,6 +115,7 @@ export function FeatureGuide({
               title={item.blurb}
             >
               {item.label}
+              <span>{areaCounts.get(item.id) ?? 0}</span>
             </button>
           ))}
         </div>
@@ -100,40 +136,47 @@ export function FeatureGuide({
       </div>
 
       <p className="fp-guide-result-count" role="status">
-        Showing {results.length} of {FEATURES.length} features
+        Showing {results.length} of {FEATURES.length} features in {grouped.length} area{grouped.length === 1 ? '' : 's'}
       </p>
 
-      <ol className="fp-guide-list">
-        {results.map((feature) => {
-          const open = expanded.has(feature.id)
-          return (
-            <li key={feature.id} className={clsx('fp-guide-item', open && 'is-open')}>
-              <button
-                type="button"
-                className="fp-guide-row"
-                aria-expanded={open}
-                onClick={() => toggle(feature.id)}
-              >
-                <span className="fp-guide-id">{String(feature.id).padStart(2, '0')}</span>
-                <span className="fp-guide-title">{feature.title}</span>
-                <span className="fp-guide-area">{feature.area}</span>
-                <ChevronDown size={14} aria-hidden="true" />
-              </button>
-              {open ? (
-                <div className="fp-guide-detail">
-                  <p>{feature.description}</p>
-                  <code>{feature.file}</code>
-                </div>
-              ) : null}
-            </li>
-          )
-        })}
-        {results.length === 0 ? (
-          <li className="fp-guide-empty">
-            <Check aria-hidden="true" /> No features match that search.
-          </li>
-        ) : null}
-      </ol>
+      {grouped.map(([groupArea, features]) => (
+        <section key={groupArea} className="fp-guide-group" aria-label={areaLabel(groupArea)}>
+          <h3 className="fp-guide-group__title">
+            {areaLabel(groupArea)}
+            <span>{features.length}</span>
+          </h3>
+          <ol className="fp-guide-list">
+            {features.map((feature) => {
+              const open = expanded.has(feature.id)
+              return (
+                <li key={feature.id} className={clsx('fp-guide-item', open && 'is-open')}>
+                  <button
+                    type="button"
+                    className="fp-guide-row"
+                    aria-expanded={open}
+                    onClick={() => toggle(feature.id)}
+                  >
+                    <span className="fp-guide-id">{String(feature.id).padStart(2, '0')}</span>
+                    <span className="fp-guide-title">{feature.title}</span>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                  {open ? (
+                    <div className="fp-guide-detail">
+                      <p>{feature.description}</p>
+                      <code>{feature.file}</code>
+                    </div>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      ))}
+      {results.length === 0 ? (
+        <p className="fp-guide-empty">
+          <Check aria-hidden="true" /> No features match that search.
+        </p>
+      ) : null}
     </>
   )
 
