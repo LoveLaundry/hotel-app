@@ -236,7 +236,7 @@ export function OverviewPage() {
             <AnimatedStat
               label="Invoiced this month"
               target={data?.invoiced_this_month ?? 0}
-              hint={data?.totals_truncated ? 'Partial total — older history not counted' : undefined}
+              hint={data?.totals_truncated ? 'Partial total — older history not counted' : 'Invoice documents issued'}
               format={(value) => formatMoney(value, currency)}
             />
           </Link>
