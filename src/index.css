@@ -4312,3 +4312,32 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   width: 14px;
   height: 14px;
 }
+
+/* Batch scan: live recording progress. */
+.scan-progress-block {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.scan-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.scan-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.scan-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transition: width 180ms var(--ease-out);
+}

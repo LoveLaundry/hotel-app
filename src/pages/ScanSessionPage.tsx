@@ -99,6 +99,7 @@ export function ScanSessionPage() {
   const [detailCode, setDetailCode] = useState<string | null>(null)
   const [detail, setDetail] = useState<DetailState>(EMPTY_DETAIL)
   const [cameraRequest, setCameraRequest] = useState<Promise<MediaStream> | null>(null)
+  const [queueFilter, setQueueFilter] = useState<'all' | 'ready' | 'attention' | 'saved'>('all')
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   const setSession = useCallback((next: ScanSessionState | null) => {
@@ -117,6 +118,23 @@ export function ScanSessionPage() {
   }, [])
 
   const counts = useMemo(() => (session ? scanCounts(session) : null), [session])
+  const ATTENTION_STATES = ['error', 'not_found', 'failed', 'unreadable']
+  const queueCounts = useMemo(() => {
+    const entries = session?.entries ?? []
+    return {
+      all: entries.length,
+      ready: entries.filter((entry) => entry.state === 'ready').length,
+      attention: entries.filter((entry) => ATTENTION_STATES.includes(entry.state)).length,
+      saved: entries.filter((entry) => entry.state === 'saved').length,
+    }
+  }, [session])
+  const queueRows = useMemo(() => {
+    const entries = session?.entries ?? []
+    if (queueFilter === 'ready') return entries.filter((entry) => entry.state === 'ready')
+    if (queueFilter === 'attention') return entries.filter((entry) => ATTENTION_STATES.includes(entry.state))
+    if (queueFilter === 'saved') return entries.filter((entry) => entry.state === 'saved')
+    return entries
+  }, [session, queueFilter])
   const config = session ? SCAN_MODES[session.mode] : null
   const detailEntry = detailCode
     ? session?.entries.find((entry) => entry.code === detailCode) ?? null
@@ -465,6 +483,24 @@ export function ScanSessionPage() {
           </div>
         </div>
 
+        {submitting && progress.total > 0 ? (
+          <div className="scan-progress-block" role="status" aria-live="polite">
+            <div className="scan-progress-label">
+              <span>Recording pieces</span>
+              <span>{progress.done} / {progress.total}</span>
+            </div>
+            <div
+              className="scan-progress"
+              role="progressbar"
+              aria-valuenow={progress.done}
+              aria-valuemin={0}
+              aria-valuemax={progress.total}
+            >
+              <span style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
+            </div>
+          </div>
+        ) : null}
+
         <div className="linen-scan-grid">
           <TagCameraScanner onCode={processScan} initialStream={cameraRequest} />
 
@@ -540,14 +576,42 @@ export function ScanSessionPage() {
             <span>{counts?.total ?? 0} scanned · newest first</span>
           </div>
 
+          {session.entries.length > 0 ? (
+            <div className="fp-chip-row" role="group" aria-label="Filter scanned pieces">
+              {(
+                [
+                  ['all', 'All', queueCounts.all],
+                  ['ready', 'Ready', queueCounts.ready],
+                  ['attention', 'Attention', queueCounts.attention],
+                  ['saved', 'Recorded', queueCounts.saved],
+                ] as const
+              ).map(([value, label, count]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`fp-chip-toggle${queueFilter === value ? ' is-active' : ''}`}
+                  aria-pressed={queueFilter === value}
+                  onClick={() => setQueueFilter(value)}
+                >
+                  {label} {count}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           {!session.entries.length ? (
             <div className="linen-lookup__empty">
               <ScanLine aria-hidden="true" />
               <p>No tags scanned yet. Start the camera or type a tag to add the first piece.</p>
             </div>
+          ) : queueRows.length === 0 ? (
+            <div className="linen-lookup__empty">
+              <ScanLine aria-hidden="true" />
+              <p>No pieces in this filter.</p>
+            </div>
           ) : (
             <ul className="scan-queue">
-              {session.entries.map((entry) => {
+              {queueRows.map((entry) => {
                 const state = ENTRY_STATE[entry.state]
                 const canRemove = entry.state !== 'saved' && entry.state !== 'saving'
                 return (
