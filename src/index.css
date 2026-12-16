@@ -1723,7 +1723,7 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
     padding: 1rem 1.2rem 1rem 1.35rem;
     background:
       radial-gradient(500px 100px at 0% 0%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 75%),
-      linear-gradient(120deg, var(--surface), color-mix(in srgb, var(--surface-1) 76%, var(--surface)));
+      linear-gradient(120deg, var(--surface), color-mix(in srgb, var(--surface-2) 76%, var(--surface)));
     box-shadow: var(--shadow-xs), inset 0 1px 0 color-mix(in srgb, var(--surface) 80%, transparent);
   }
 
@@ -1768,7 +1768,7 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   }
 
   .panel-head {
-    background: color-mix(in srgb, var(--surface-1) 72%, var(--surface));
+    background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
   }
 
   .stat-card {
@@ -1794,7 +1794,7 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   }
 
   .data-table th {
-    background: var(--surface-1);
+    background: var(--surface-2);
     color: var(--text-muted);
     font-size: 0.68rem;
     letter-spacing: 0.055em;
