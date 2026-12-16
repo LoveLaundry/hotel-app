@@ -23,6 +23,7 @@ interface Summary {
   deliveries_this_month: number
   outstanding_amount: number
   invoiced_this_month: number
+  payments_this_month?: number
   currency: string
   totals_truncated: boolean
 }
@@ -126,10 +127,12 @@ export function OverviewPage() {
       : openPasses > 0
         ? 'Linen is still with the laundry.'
         : 'You are all clear this month.'
+  const paidThisMonth = data?.payments_this_month ?? 0
   const healthCopy = [
     `${received} deliver${received === 1 ? 'y' : 'ies'} received`,
     `${openPasses} gate pass${openPasses === 1 ? '' : 'es'} open`,
     outstanding > 0 ? `${formatMoney(outstanding, currency)} outstanding` : null,
+    paidThisMonth > 0 ? `${formatMoney(paidThisMonth, currency)} paid this month` : null,
   ]
     .filter(Boolean)
     .join(' · ')
