@@ -54,11 +54,18 @@ export const appConfig = {
       "blurb": "Laundry deliveries received at your property, and what was short."
     },
     {
+      "path": "/bills",
+      "section": "Billing",
+      "label": "Bills",
+      "endpoint": "GET /client-portal/bills",
+      "blurb": "Every charge from your laundry, and whether it has been invoiced."
+    },
+    {
       "path": "/invoices",
       "section": "Billing",
       "label": "Invoices",
-      "endpoint": "GET /client-portal/bills",
-      "blurb": "Invoices and their settlement status."
+      "endpoint": "GET /client-portal/invoices",
+      "blurb": "Bills grouped into the invoice documents sent to you."
     },
     {
       "path": "/notifications",

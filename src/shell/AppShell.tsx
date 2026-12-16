@@ -13,6 +13,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  ReceiptText,
   ScanLine,
   Search,
   Shirt,
@@ -48,6 +49,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/linens': Shirt,
   '/scan': ScanLine,
   '/deliveries': Truck,
+  '/bills': ReceiptText,
   '/invoices': FileText,
   '/notifications': Bell,
 }

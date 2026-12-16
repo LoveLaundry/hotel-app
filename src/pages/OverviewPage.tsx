@@ -43,7 +43,8 @@ const QUICK_LINKS = [
   { to: '/gate-passes', label: 'Gate passes', hint: 'Collections from your property', Icon: Ticket },
   { to: '/linens', label: 'Linen tags', hint: 'Tag identity and movement history', Icon: Shirt },
   { to: '/deliveries', label: 'Incoming deliveries', hint: 'Laundry deliveries received at your property', Icon: Truck },
-  { to: '/invoices', label: 'Invoices', hint: 'Charges and settlement status', Icon: FileText },
+  { to: '/bills', label: 'Bills', hint: 'Charges and their invoice tags', Icon: ReceiptText },
+  { to: '/invoices', label: 'Invoices', hint: 'Statements that group your bills', Icon: FileText },
 ] as const
 
 const NOTICE_META: Record<string, { Icon: typeof Bell; to: string }> = {

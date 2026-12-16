@@ -26,6 +26,9 @@ const ScanSessionPage = lazy(() =>
 const DeliveriesPage = lazy(() =>
   import('./pages/DeliveriesPage').then((m) => ({ default: m.DeliveriesPage })),
 )
+const BillsPage = lazy(() =>
+  import('./pages/BillsPage').then((m) => ({ default: m.BillsPage })),
+)
 const InvoicesPage = lazy(() =>
   import('./pages/InvoicesPage').then((m) => ({ default: m.InvoicesPage })),
 )
@@ -80,6 +83,7 @@ function Router() {
           <Route path="/linens" element={<LinensPage />} />
           <Route path="/scan" element={<ScanSessionPage />} />
           <Route path="/deliveries" element={<DeliveriesPage />} />
+          <Route path="/bills" element={<BillsPage />} />
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/features" element={<FeatureGuide />} />
