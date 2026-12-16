@@ -7,6 +7,7 @@ import {
   FileText,
   HelpCircle,
   Info,
+  Keyboard,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
@@ -187,7 +188,7 @@ function LaundryPicker({
 
 export function AppShell() {
   const { user, laundries, associationsError, reloadAssociations, currentLaundry, switchLaundry } = useAuth()
-  const { requestConfirm, clearPortalState, notify, setPaletteOpen, setShortcutsOpen, setFeaturesOpen, setAboutOpen } = useFeatures()
+  const { requestConfirm, clearPortalState, notify, setPaletteOpen, setShortcutsOpen, setFeaturesOpen, setAboutOpen, unreadCount } = useFeatures()
   const location = useLocation()
   const scrolled = useScrolled()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -447,9 +448,14 @@ export function AppShell() {
             !appConfig.nav.slice(0, 4).some((item) => isCurrent(location.pathname, item.path)) && 'is-active',
           )}
           onClick={() => setDrawerOpen(true)}
-          aria-label="Open all navigation"
+          aria-label={unreadCount > 0 ? `Open all navigation, ${unreadCount} unread notifications` : 'Open all navigation'}
         >
           <Menu aria-hidden="true" />
+          {unreadCount > 0 ? (
+            <span className="mobile-tabbar__badge" aria-hidden="true">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          ) : null}
           <span>More</span>
         </button>
       </nav>
@@ -485,6 +491,17 @@ export function AppShell() {
         <div className="fp-drawer-tools">
           <ThemeSwitcher className="fp-drawer-theme" />
         </div>
+        <button
+          type="button"
+          className="sidebar-link"
+          onClick={() => {
+            setDrawerOpen(false)
+            setShortcutsOpen(true)
+          }}
+        >
+          <Keyboard aria-hidden="true" />
+          Shortcuts &amp; accessibility
+        </button>
         <button
           type="button"
           className="sidebar-link"

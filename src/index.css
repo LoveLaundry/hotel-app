@@ -4667,3 +4667,24 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
     overflow: visible;
   }
 }
+
+.mobile-tabbar__link {
+  position: relative;
+}
+
+.mobile-tabbar__badge {
+  position: absolute;
+  top: 3px;
+  right: calc(50% - 1.1rem);
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--brand);
+  padding: 0 3px;
+  color: var(--on-dark);
+  font-size: 0.56rem;
+  font-weight: 700;
+  line-height: 1;
+}
