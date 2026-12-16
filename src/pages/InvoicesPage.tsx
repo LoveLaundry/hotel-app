@@ -84,7 +84,7 @@ interface InvoiceDispute {
   created_at: string
 }
 
-function InvoiceDisputePanel({ invoiceId, hasOpen }: { invoiceId: string; hasOpen: boolean }) {
+function InvoiceDisputePanel({ invoiceId, hasOpen, onSubmitted }: { invoiceId: string; hasOpen: boolean; onSubmitted?: () => void }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [details, setDetails] = useState('')
@@ -126,6 +126,7 @@ function InvoiceDisputePanel({ invoiceId, hasOpen }: { invoiceId: string; hasOpe
         idempotentWrite(),
       )
       setDone(true)
+      onSubmitted?.()
     } catch (caught: unknown) {
       const status = (caught as { response?: { status?: number } })?.response?.status
       setError(
@@ -315,7 +316,7 @@ function InvoiceDetailBody({ id }: { id: string }) {
             </div>
           ) : null}
 
-          <InvoiceDisputePanel invoiceId={id} hasOpen={hasOpenDispute} />
+          <InvoiceDisputePanel invoiceId={id} hasOpen={hasOpenDispute} onSubmitted={() => disputes.reload()} />
         </div>
       ) : null}
     </StateBox>

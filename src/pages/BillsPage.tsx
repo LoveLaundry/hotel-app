@@ -80,7 +80,7 @@ function DetailRow({ label, value, strong }: { label: string; value: string; str
   )
 }
 
-function BillDisputePanel({ billId, currency, hasOpen }: { billId: string; currency?: string; hasOpen: boolean }) {
+function BillDisputePanel({ billId, currency, hasOpen, onSubmitted }: { billId: string; currency?: string; hasOpen: boolean; onSubmitted?: () => void }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [details, setDetails] = useState('')
@@ -126,6 +126,7 @@ function BillDisputePanel({ billId, currency, hasOpen }: { billId: string; curre
         idempotentWrite(),
       )
       setDone('Your dispute was recorded.')
+      onSubmitted?.()
     } catch (caught: unknown) {
       const status = (caught as { response?: { status?: number } })?.response?.status
       setError(
@@ -284,7 +285,7 @@ function BillDetailBody({ id }: { id: string }) {
             </div>
           ) : null}
 
-          <BillDisputePanel billId={id} currency={currency} hasOpen={openDispute} />
+          <BillDisputePanel billId={id} currency={currency} hasOpen={openDispute} onSubmitted={() => disputes.reload()} />
         </div>
       ) : null}
     </StateBox>
