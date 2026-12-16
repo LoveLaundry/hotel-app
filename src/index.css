@@ -3570,3 +3570,16 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
 .fp-overlay--drawer .fp-drawer-body {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
+
+/* Compact shell: below the rail's breakpoint the header shows only the app
+   name; at desktop the breadcrumb + scope replace it, so the bar stays ~56px
+   instead of stacking three lines of title. */
+@media (min-width: 1024px) {
+  .topbar-heading {
+    display: none;
+  }
+}
+
+.sidebar-brand {
+  height: 56px;
+}
