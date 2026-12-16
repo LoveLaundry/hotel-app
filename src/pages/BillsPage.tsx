@@ -28,6 +28,7 @@ interface Bill {
   invoice_id?: string | null
   invoice_no?: string | null
   invoiced_at?: string | null
+  has_open_dispute?: boolean
 }
 
 interface Response {
@@ -220,6 +221,7 @@ function BillDetailBody({ id }: { id: string }) {
           <div className="fp-detail-rows">
             {data.quotation_id ? <DetailRow label="Contract" value={data.quotation_id} /> : null}
             <DetailRow label="Invoice" value={data.invoice_no || 'Not invoiced'} />
+            <DetailRow label="Dispute" value={data.has_open_dispute ? 'Open - under review' : 'None'} />
             {data.invoiced_at ? <DetailRow label="Invoiced on" value={formatDate(data.invoiced_at)} /> : null}
             <DetailRow label="Subtotal" value={formatMoney(data.total_amount ?? data.grand_total, currency)} />
             <DetailRow label="Discounts" value={formatMoney(-(data.discounts ?? 0), currency)} />
@@ -416,7 +418,14 @@ export function BillsPage() {
             key: 'bill',
             label: 'Bill',
             cardLabel: true,
-            render: (row) => <TruncatedText value={row.manual_bill_number || row.quotation_title || row.id.slice(-6)} max={24} />,
+            render: (row) => (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <TruncatedText value={row.manual_bill_number || row.quotation_title || row.id.slice(-6)} max={22} />
+                {row.has_open_dispute ? (
+                  <span className="chip chip-warning" title="An open dispute is under review">Dispute</span>
+                ) : null}
+              </span>
+            ),
             exportValue: (row) => row.manual_bill_number || row.quotation_title || row.id,
             sortValue: (row) => row.manual_bill_number || row.quotation_title || row.id,
           },
