@@ -4275,3 +4275,40 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
 .notification-inbox__item .notification-inbox__body {
   flex: 1;
 }
+
+/* Tag lookup: one field with an inline clear control. */
+.linen-lookup__field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.linen-lookup__field .linen-lookup__input {
+  width: 100%;
+  padding-right: 2.1rem;
+}
+
+.linen-lookup__clear {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-faint);
+}
+
+.linen-lookup__clear:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.linen-lookup__clear svg {
+  width: 14px;
+  height: 14px;
+}

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { AlertTriangle, Camera, Check, Search, Shirt } from 'lucide-react'
+import { AlertTriangle, Camera, Check, Search, Shirt, X } from 'lucide-react'
 import { dataApi, errorMessage, errorStatus } from '../api/client'
 import { formatDate, formatNumber, useQuery } from '../api/hooks'
 import {
@@ -35,6 +35,16 @@ const ACTIONS: { action: HotelAction; label: string }[] = [
   { action: 'mark_missing', label: 'Mark missing' },
   { action: 'mark_damaged', label: 'Mark damaged' },
 ]
+
+/** The custody action that makes sense for a tag's current status. */
+function primaryActionFor(status?: string | null): HotelAction | null {
+  const value = (status || '').toUpperCase()
+  if (!value || value === 'AT_CLIENT' || value === 'IN_STOCK') return 'linen_out'
+  if (['COLLECTED', 'AT_LAUNDRY', 'WASHING', 'DRYING', 'PRESSING', 'READY', 'DELIVERED'].includes(value)) {
+    return 'confirm_receipt'
+  }
+  return null
+}
 
 export function LinensPage() {
   const [page, setPage] = useState(0)
@@ -73,6 +83,16 @@ export function LinensPage() {
   } = useQuery<LinenResponse>('/client-portal/linens', params)
   const rows = data?.items ?? []
   const total = data?.total ?? 0
+  const custodyCounts = useMemo(() => {
+    const counts = { hotel: 0, laundry: 0, attention: 0 }
+    for (const row of rows) {
+      const status = (row.status || '').toUpperCase()
+      if (status === 'MISSING' || status === 'DAMAGED') counts.attention += 1
+      else if (status === 'IN_STOCK' || status === 'AT_CLIENT') counts.hotel += 1
+      else if (status) counts.laundry += 1
+    }
+    return counts
+  }, [rows])
   const pagination = useMemo(
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
@@ -123,6 +143,14 @@ export function LinensPage() {
   const onCameraCode = useCallback((value: string) => {
     void selectTag(value)
   }, [selectTag])
+
+  const clearTag = () => {
+    setRawTag('')
+    setSelected(null)
+    setEvents([])
+    setError(null)
+    setFeedback(null)
+  }
 
   async function submitAction(action: HotelAction) {
     if (!selected || actionBusy) return
@@ -215,6 +243,15 @@ export function LinensPage() {
         </p>
       ) : null}
 
+      {rows.length > 0 ? (
+        <div className="fp-list-insights" role="status">
+          <span><strong>{rows.length}</strong> tags on this page</span>
+          <span><strong>{custodyCounts.hotel}</strong> at hotel</span>
+          <span><strong>{custodyCounts.laundry}</strong> with laundry</span>
+          <span><strong>{custodyCounts.attention}</strong> need attention</span>
+        </div>
+      ) : null}
+
       <Panel className="linen-workspace">
         <div className="linen-workspace__heading">
           <div>
@@ -235,20 +272,32 @@ export function LinensPage() {
             >
               <label htmlFor="linen-tag-input">Linen tag or QR value</label>
               <div className="linen-lookup__controls">
-                <input
-                  id="linen-tag-input"
-                  className="field-input"
-                  value={rawTag}
-                  onChange={(event) => {
-                    setRawTag(event.target.value)
-                    setSelected(null)
-                    setEvents([])
-                    setError(null)
-                    setFeedback(null)
-                  }}
-                  placeholder="Example: BSG-A0001XL"
-                  autoComplete="off"
-                />
+                <div className="linen-lookup__field">
+                  <input
+                    id="linen-tag-input"
+                    className="field-input linen-lookup__input"
+                    value={rawTag}
+                    onChange={(event) => {
+                      setRawTag(event.target.value)
+                      setSelected(null)
+                      setEvents([])
+                      setError(null)
+                      setFeedback(null)
+                    }}
+                    placeholder="Example: BSG-A0001XL"
+                    autoComplete="off"
+                  />
+                  {rawTag ? (
+                    <button
+                      type="button"
+                      className="linen-lookup__clear"
+                      onClick={clearTag}
+                      aria-label="Clear the tag input"
+                    >
+                      <X aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
                 <button type="submit" className="btn btn-primary" disabled={tagBusy || !rawTag.trim()}>
                   <Search aria-hidden="true" />
                   {tagBusy ? 'Looking up…' : 'Look up'}
@@ -296,7 +345,7 @@ export function LinensPage() {
                     <button
                       key={action}
                       type="button"
-                      className="btn btn-secondary"
+                      className={action === primaryActionFor(selected.status) ? 'btn btn-primary' : 'btn btn-secondary'}
                       disabled={Boolean(actionBusy) || tagBusy}
                       onClick={() => void submitAction(action)}
                     >
