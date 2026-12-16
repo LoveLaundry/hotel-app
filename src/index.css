@@ -4211,3 +4211,28 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   border-color: var(--brand-border);
   color: var(--brand-text);
 }
+
+/* Compact page-level insights above a list. */
+.fp-list-insights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.fp-list-insights span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0.25rem 0.6rem;
+}
+
+.fp-list-insights strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}

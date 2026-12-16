@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { formatDate, useQuery } from '../api/hooks'
-import { aggregateNestedItems, formatNumber, pieces } from '../features/feature-pack/utils'
+import { aggregateNestedItems, formatNumber, normalizeItems, pieces } from '../features/feature-pack/utils'
 import {
   DataFreshness,
   FeatureTable,
@@ -24,6 +24,16 @@ interface GatePass {
 interface Response {
   total: number
   items: GatePass[]
+}
+
+const OPEN_STATUSES = new Set(['RECEIVED', 'PROCESSING', 'READY_FOR_DELIVERY', 'PARTIALLY_DELIVERED'])
+
+/** Whole days since a date, or null when it is missing/unreadable. */
+function ageInDays(value: string | null | undefined): number | null {
+  if (!value) return null
+  const then = new Date(value).getTime()
+  if (Number.isNaN(then)) return null
+  return Math.max(0, Math.floor((Date.now() - then) / 86_400_000))
 }
 
 const GATE_PASS_STATUS: Record<string, { label: string; tone: string }> = {
@@ -72,6 +82,9 @@ export function GatePassesPage() {
   )
   const rows = data?.items ?? []
   const total = data?.total ?? 0
+  const pagePieces = rows.reduce((sum, row) => sum + pieces(row.items), 0)
+  const openCount = rows.filter((row) => OPEN_STATUSES.has(String(row.status || '').toUpperCase())).length
+  const oldestDays = rows.reduce((max, row) => Math.max(max, ageInDays(row.receiving_date) ?? 0), 0)
   const pagination = useMemo(
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
@@ -102,6 +115,14 @@ export function GatePassesPage() {
         </p>
       ) : null}
 
+      {rows.length > 0 ? (
+        <div className="fp-list-insights" role="status">
+          <span><strong>{openCount}</strong> open on this page</span>
+          <span><strong>{formatNumber(pagePieces)}</strong> pieces</span>
+          <span><strong>{oldestDays} d</strong> oldest collection</span>
+        </div>
+      ) : null}
+
       {truncated ? (
         <p className="fp-inline-warning" role="status">
           Some rows on this page were hidden because the response exceeded the safety limit. Reduce rows per page.
@@ -123,6 +144,7 @@ export function GatePassesPage() {
         detailTitle={(row) => `Gate pass ${row.gate_pass_number}`}
         renderDetail={(row) => {
           const totals = aggregateNestedItems(row)
+          const detailItems = normalizeItems<Record<string, unknown>>(row.items)
           return (
             <div className="fp-detail-grid">
               <div><span>Pass number</span><strong>{row.gate_pass_number}</strong></div>
@@ -134,9 +156,37 @@ export function GatePassesPage() {
               <div><span>Status</span><GatePassStatus status={row.status} /></div>
               <div><span>Pieces</span><strong>{formatNumber(totals.pieces)}</strong></div>
               <div><span>Line items</span><strong>{formatNumber(totals.lines)}</strong></div>
-              {Object.entries(totals.categories).map(([category, count]) => (
-                <div key={category}><span>{category}</span><strong>{formatNumber(count)}</strong></div>
-              ))}
+              {detailItems.length === 0
+                ? Object.entries(totals.categories).map(([category, count]) => (
+                    <div key={category}><span>{category}</span><strong>{formatNumber(count)}</strong></div>
+                  ))
+                : null}
+              {detailItems.length > 0 ? (
+                  <div className="fp-detail-wide">
+                    <span>Received items</span>
+                    <ul className="fp-detail-list">
+                      {detailItems.map((item, index) => {
+                        const qty = Number(item.received_qty ?? item.quantity ?? 0) || 0
+                        const itemPieces = Number(item.piece_count ?? 0) || 0
+                        const label = [item.item_name ?? 'Item', item.specification]
+                          .filter(Boolean)
+                          .join(' · ')
+                        return (
+                          <li key={`${label}-${index}`}>
+                            <span>
+                              {String(label)}
+                              {item.rewashed ? ' · rewash' : ''}
+                              {itemPieces > 0 ? ` · ${formatNumber(itemPieces)} pcs` : ''}
+                            </span>
+                            <strong>
+                              {formatNumber(qty)} {String(item.unit ?? '')}
+                            </strong>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+              ) : null}
             </div>
           )
         }}
@@ -163,6 +213,18 @@ export function GatePassesPage() {
             render: (row) => row.received_by || '—',
             exportValue: (row) => row.received_by,
             sortValue: (row) => row.received_by,
+          },
+          {
+            key: 'age',
+            label: 'Age',
+            optional: true,
+            render: (row) => {
+              const days = ageInDays(row.receiving_date)
+              if (days === null) return '—'
+              return <span className={days >= 14 ? 'chip chip-warning' : 'chip'}>{days} d</span>
+            },
+            exportValue: (row) => ageInDays(row.receiving_date) ?? '',
+            sortValue: (row) => ageInDays(row.receiving_date) ?? -1,
           },
           {
             key: 'pieces',
