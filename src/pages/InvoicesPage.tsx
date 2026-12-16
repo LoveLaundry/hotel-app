@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Printer } from 'lucide-react'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
+import type { Invoice, InvoiceDetail } from '../api/invoice-types'
 import { formatNumber } from '../features/feature-pack/utils'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
@@ -11,50 +13,9 @@ import { PageHeader, StateBox, StatusChip } from '../ui/kit'
  * list; this page is the statement the hotel receives, and each bill carries
  * the invoice number that included it.
  */
-interface Invoice {
-  id: string
-  invoice_no: string
-  bill_ids: string[]
-  bill_count: number
-  total_amount: number
-  total_paid: number
-  total_outstanding: number
-  status: string
-  payment_status?: string
-  date_from?: string | null
-  date_to?: string | null
-  notes?: string | null
-  created_at: string
-}
-
 interface Response {
   total: number
   items: Invoice[]
-}
-
-interface InvoiceBillItem {
-  item_name: string
-  unit_price: number
-  quantity: number
-  line_total: number
-  piece_count?: number
-  unit?: string
-}
-
-interface InvoiceBill {
-  id: string
-  manual_bill_number?: string | null
-  created_at: string
-  items?: InvoiceBillItem[]
-  total_quantity?: number
-  grand_total: number
-  paid_amount: number
-  balance: number
-  payment_status?: string
-}
-
-interface InvoiceDetail extends Invoice {
-  bills: InvoiceBill[]
 }
 
 const STATUS_OPTIONS = [
@@ -105,11 +66,17 @@ function PaymentProgress({
 
 function InvoiceDetailBody({ id }: { id: string }) {
   const { data, error, loading, reload } = useQuery<InvoiceDetail>(`/client-portal/invoices/${id}`)
+  const navigate = useNavigate()
   const currency = 'LKR'
   return (
     <StateBox loading={loading} error={error} onRetry={reload}>
       {data ? (
         <div className="fp-invoice-detail">
+          <div className="fp-invoice-detail__actions no-print">
+            <button type="button" className="btn btn-secondary" onClick={() => navigate(`/invoices/${id}/print`)}>
+              <Printer aria-hidden="true" /> Print invoice
+            </button>
+          </div>
           <div className="fp-detail-grid">
             <div><span>Invoice</span><strong>{data.invoice_no}</strong></div>
             <div><span>Payment</span><StatusChip status={data.payment_status ?? data.status} /></div>
