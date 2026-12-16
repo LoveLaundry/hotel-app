@@ -61,6 +61,7 @@ const STATUS_OPTIONS = [
   { value: 'ISSUED', label: 'Issued' },
   { value: 'PARTIALLY_PAID', label: 'Partially paid' },
   { value: 'PAID', label: 'Paid' },
+  { value: 'CANCELLED', label: 'Cancelled' },
 ]
 
 /** Paid / total bar - the quickest read of an invoice's money state. */

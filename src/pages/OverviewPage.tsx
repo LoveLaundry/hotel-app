@@ -224,11 +224,11 @@ export function OverviewPage() {
               format={(value) => formatNumber(Math.round(value))}
             />
           </Link>
-          <Link to="/invoices" className="overview-stat-link">
+          <Link to="/bills" className="overview-stat-link">
             <AnimatedStat
               label="Outstanding"
               target={outstanding}
-              hint="Unpaid invoices"
+              hint="Unpaid bills"
               format={(value) => formatMoney(value, currency)}
             />
           </Link>

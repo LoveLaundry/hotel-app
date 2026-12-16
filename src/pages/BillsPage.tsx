@@ -292,6 +292,7 @@ function BillDetailBody({ id }: { id: string }) {
 }
 
 const STATUS_OPTIONS = [
+  { value: 'DRAFT', label: 'Draft' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'ISSUED', label: 'Issued' },
   { value: 'PARTIALLY_PAID', label: 'Partially paid' },
