@@ -3635,3 +3635,60 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   border-top: 1px solid var(--sidebar-border);
   padding-top: 0.45rem;
 }
+
+/* ── Navigation states: one animated accent rail, legible on both surfaces ── */
+.sidebar-link::before {
+  top: 50%;
+  bottom: auto;
+  height: calc(100% - 14px);
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.35);
+  transition:
+    transform 170ms var(--ease-out),
+    opacity 170ms var(--ease-out);
+}
+
+.sidebar-link.is-active::before {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
+}
+
+.sidebar-link svg {
+  transition: color 140ms var(--ease-out);
+}
+
+.sidebar-link:hover:not(.is-active) svg {
+  color: var(--sidebar-indicator);
+}
+
+/* The drawer is a light surface: rail colours would be invisible there. */
+.fp-drawer .sidebar-link {
+  min-height: 42px;
+  color: var(--text-secondary);
+}
+
+.fp-drawer .sidebar-link svg {
+  color: var(--text-faint);
+}
+
+.fp-drawer .sidebar-link:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.fp-drawer .sidebar-link:hover svg {
+  color: var(--brand-text);
+}
+
+.fp-drawer .sidebar-link.is-active {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.fp-drawer .sidebar-link.is-active svg {
+  color: var(--brand-text);
+}
+
+.fp-drawer .sidebar-link.is-active::before {
+  background: var(--brand);
+}
