@@ -25,6 +25,7 @@ interface Summary {
   outstanding_amount: number
   invoiced_this_month: number
   payments_this_month?: number
+  overdue_invoices?: number
   currency: string
   totals_truncated: boolean
 }
@@ -140,6 +141,15 @@ export function OverviewPage() {
     .join(' · ')
 
   const attention: Array<{ to: string; label: string; detail: string; tone: string }> = []
+  const overdueInvoices = data?.overdue_invoices ?? 0
+  if (overdueInvoices > 0) {
+    attention.push({
+      to: '/invoices',
+      label: `${overdueInvoices} overdue invoice${overdueInvoices === 1 ? '' : 's'}`,
+      detail: 'Past the 7-day payment term',
+      tone: 'danger',
+    })
+  }
   if (outstanding > 0) {
     attention.push({
       to: '/invoices',

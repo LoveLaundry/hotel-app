@@ -4797,3 +4797,7 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
+
+.overview-attention__dot.is-danger {
+  background: var(--danger-text);
+}
