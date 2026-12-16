@@ -54,3 +54,18 @@ export interface InvoiceDetail extends Invoice {
   bills: InvoiceBill[]
   payments?: InvoicePayment[]
 }
+
+/** Payment terms printed on the invoice document. */
+export const INVOICE_PAYMENT_TERM_DAYS = 7
+
+/** Unpaid and past the 7-day term. Cancelled and paid invoices never are. */
+export function isInvoiceOverdue(
+  invoice: Pick<Invoice, 'created_at' | 'payment_status' | 'status'>,
+): boolean {
+  const payment = (invoice.payment_status ?? invoice.status ?? '').toUpperCase()
+  const document = (invoice.status ?? '').toUpperCase()
+  if (payment === 'PAID' || payment === 'CANCELLED' || document === 'CANCELLED') return false
+  const created = new Date(invoice.created_at).getTime()
+  if (Number.isNaN(created)) return false
+  return Date.now() > created + INVOICE_PAYMENT_TERM_DAYS * 86_400_000
+}
