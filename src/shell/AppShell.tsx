@@ -16,6 +16,7 @@ import {
   PanelLeftOpen,
   ReceiptText,
   ScanLine,
+  ScrollText,
   Search,
   Shirt,
   Sparkles,
@@ -54,6 +55,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   '/bills': ReceiptText,
   '/invoices': FileText,
   '/payments': Wallet,
+  '/statement': ScrollText,
   '/notifications': Bell,
 }
 

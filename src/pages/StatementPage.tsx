@@ -1,0 +1,199 @@
+import { useMemo, useState } from 'react'
+import { Printer } from 'lucide-react'
+import { formatDate, formatMoney, useQuery } from '../api/hooks'
+import { DataFreshness, RefreshButton } from '../features/feature-pack/components'
+import { PageHeader, Stat, StateBox, StatusChip } from '../ui/kit'
+
+interface StatementInvoice {
+  id: string
+  invoice_no: string
+  created_at: string
+  total_amount: number
+  total_paid: number
+  total_outstanding: number
+  payment_status: string
+  status: string
+}
+
+interface StatementPayment {
+  id: string
+  bill_id: string
+  bill_number?: string | null
+  invoice_no?: string | null
+  amount: number
+  payment_date: string
+  payment_method?: string | null
+  reference?: string | null
+  status?: string | null
+  reversed_at?: string | null
+}
+
+interface Statement {
+  client_name: string
+  date_from: string
+  date_to: string
+  opening_balance: number
+  invoiced_total: number
+  paid_total: number
+  closing_balance: number
+  invoices: StatementInvoice[]
+  payments: StatementPayment[]
+  currency: string
+}
+
+const iso = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+export function StatementPage() {
+  const today = useMemo(() => new Date(), [])
+  const [from, setFrom] = useState(() => iso(new Date(today.getFullYear(), today.getMonth(), 1)))
+  const [to, setTo] = useState(() => iso(today))
+
+  const params = useMemo(
+    () => ({ date_from: from || undefined, date_to: to || undefined }),
+    [from, to],
+  )
+  const { data, error, loading, updating, lastUpdated, reload } = useQuery<Statement>(
+    '/client-portal/statement',
+    params,
+  )
+
+  const setThisMonth = () => {
+    setFrom(iso(new Date(today.getFullYear(), today.getMonth(), 1)))
+    setTo(iso(today))
+  }
+  const setLastMonth = () => {
+    setFrom(iso(new Date(today.getFullYear(), today.getMonth() - 1, 1)))
+    setTo(iso(new Date(today.getFullYear(), today.getMonth(), 0)))
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Statement"
+        subtitle="Invoices issued and receipts recorded for a period"
+        actions={
+          <>
+            <DataFreshness at={lastUpdated} loading={updating} />
+            <RefreshButton onRefresh={reload} label="Refresh statement" />
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()} disabled={!data}>
+              <Printer aria-hidden="true" /> Print / Save PDF
+            </button>
+          </>
+        }
+      />
+
+      <div className="server-filters no-print">
+        <label className="server-filters__field">
+          <span>From</span>
+          <input type="date" className="field-input" value={from} onChange={(event) => setFrom(event.target.value)} />
+        </label>
+        <label className="server-filters__field">
+          <span>To</span>
+          <input type="date" className="field-input" value={to} onChange={(event) => setTo(event.target.value)} />
+        </label>
+        <div className="flex items-center gap-1.5">
+          <button type="button" className="btn btn-ghost" onClick={setThisMonth}>This month</button>
+          <button type="button" className="btn btn-ghost" onClick={setLastMonth}>Last month</button>
+        </div>
+      </div>
+
+      <StateBox loading={loading} error={error} onRetry={reload}>
+        {data ? (
+          <article className="statement-doc">
+            <header className="statement-doc__head">
+              <div>
+                <p className="statement-doc__eyebrow">Statement of account</p>
+                <h2>{data.client_name}</h2>
+              </div>
+              <div className="statement-doc__period">
+                <span>{formatDate(data.date_from)} – {formatDate(data.date_to)}</span>
+                <small>Generated {formatDate(new Date().toISOString())}</small>
+              </div>
+            </header>
+
+            <div className="overview-stats">
+              <Stat label="Opening balance" value={formatMoney(data.opening_balance, data.currency)} hint="Implied from the live balance" />
+              <Stat label="Invoiced in period" value={formatMoney(data.invoiced_total, data.currency)} hint={`${data.invoices.length} invoice${data.invoices.length === 1 ? '' : 's'}`} />
+              <Stat label="Paid in period" value={formatMoney(data.paid_total, data.currency)} hint={`${data.payments.length} receipt${data.payments.length === 1 ? '' : 's'}`} />
+              <Stat label="Closing balance" value={formatMoney(data.closing_balance, data.currency)} hint="Outstanding right now" />
+            </div>
+
+            <section className="statement-doc__section" aria-labelledby="statement-invoices">
+              <h3 id="statement-invoices">Invoices issued</h3>
+              {data.invoices.length === 0 ? (
+                <p className="fp-detail-note">No invoices were issued in this period.</p>
+              ) : (
+                <div className="data-table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice</th>
+                        <th>Issued</th>
+                        <th className="text-right">Total</th>
+                        <th className="text-right">Paid</th>
+                        <th className="text-right">Outstanding</th>
+                        <th>Payment</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.invoices.map((invoice) => (
+                        <tr key={invoice.id}>
+                          <td className="font-semibold">{invoice.invoice_no}</td>
+                          <td>{formatDate(invoice.created_at)}</td>
+                          <td className="text-right tabular-nums">{formatMoney(invoice.total_amount, data.currency)}</td>
+                          <td className="text-right tabular-nums">{formatMoney(invoice.total_paid, data.currency)}</td>
+                          <td className="text-right tabular-nums">{formatMoney(invoice.total_outstanding, data.currency)}</td>
+                          <td><StatusChip status={invoice.payment_status} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="statement-doc__section" aria-labelledby="statement-payments">
+              <h3 id="statement-payments">Receipts recorded</h3>
+              {data.payments.length === 0 ? (
+                <p className="fp-detail-note">No payments were recorded in this period.</p>
+              ) : (
+                <div className="data-table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Received</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Reference</th>
+                        <th>Bill</th>
+                        <th>Invoice</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.payments.map((payment) => (
+                        <tr key={payment.id}>
+                          <td>{formatDate(payment.payment_date)}</td>
+                          <td className="font-semibold tabular-nums">{formatMoney(payment.amount, data.currency)}</td>
+                          <td>{payment.payment_method ?? '—'}</td>
+                          <td>{payment.reference ?? '—'}</td>
+                          <td>{payment.bill_number ?? payment.bill_id.slice(-8)}</td>
+                          <td>{payment.invoice_no ?? 'Not invoiced'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <p className="statement-doc__note">
+              Opening + invoiced − paid = closing. The closing balance is the outstanding balance of your
+              account at the time this statement was generated, so late payments may not yet appear here.
+            </p>
+          </article>
+        ) : null}
+      </StateBox>
+    </>
+  )
+}

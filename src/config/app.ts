@@ -75,6 +75,13 @@ export const appConfig = {
       "blurb": "Receipts recorded against your bills, and who they settled."
     },
     {
+      "path": "/statement",
+      "section": "Billing",
+      "label": "Statement",
+      "endpoint": "GET /client-portal/statement",
+      "blurb": "Invoices issued and receipts recorded for a period."
+    },
+    {
       "path": "/notifications",
       "section": "Account",
       "label": "Notifications",
