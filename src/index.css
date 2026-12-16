@@ -4082,3 +4082,37 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
     align-items: center;
   }
 }
+
+/* Mobile card header: identity left, status + copy right, wrapping cleanly. */
+.fp-card .fp-card-head {
+  flex-wrap: wrap;
+  row-gap: 0.4rem;
+}
+
+.fp-card .fp-card-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fp-card .fp-card-select > * {
+  min-width: 0;
+}
+
+.fp-card-status {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.fp-card-status .chip {
+  white-space: nowrap;
+}
+
+.fp-card dl > div {
+  border-bottom: 1px dashed color-mix(in srgb, var(--border) 65%, transparent);
+  padding-block: 0.3rem;
+}
+
+.fp-card dl > div:last-child {
+  border-bottom: 0;
+}

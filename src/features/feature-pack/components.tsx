@@ -1286,6 +1286,9 @@ export function FeatureTable<T>({
             {pageRows.map((row, cardIndex) => {
               const id = getRowId(row)
               const labelColumns = visibleColumns.filter((column) => column.cardLabel)
+              // A status belongs in the card's header where it reads first,
+              // not buried between date and amount in the meta list.
+              const statusColumn = visibleColumns.find((column) => column.key === 'status')
               return (
                 <article
                   key={id}
@@ -1298,12 +1301,15 @@ export function FeatureTable<T>({
                       <input type="checkbox" checked={table.selected.has(id)} onChange={() => table.toggleRow(id)} aria-label={`Select row ${id}`} />
                       {labelColumns[0] ? labelColumns[0].render(row) : truncate(id, 18)}
                     </label>
+                    {statusColumn ? (
+                      <span className="fp-card-status">{statusColumn.render(row)}</span>
+                    ) : null}
                     <button type="button" className="btn btn-ghost fp-icon-button" onClick={() => void copyText(id).then((ok) => notify(ok ? 'Row ID copied.' : 'Clipboard unavailable.', ok ? 'success' : 'error'))} aria-label={`Copy row ID ${id}`}>
                       <Copy aria-hidden="true" />
                     </button>
                   </div>
                   <dl>
-                    {visibleColumns.filter((column) => !column.cardLabel).map((column) => (
+                    {visibleColumns.filter((column) => !column.cardLabel && column !== statusColumn).map((column) => (
                       <div key={column.key}>
                         <dt>{column.label}</dt>
                         <dd>{column.render(row)}</dd>
