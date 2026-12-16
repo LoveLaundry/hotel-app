@@ -215,6 +215,7 @@ function InvoiceDetailBody({ id }: { id: string }) {
             <div><span>Invoice</span><strong>{data.invoice_no}</strong></div>
             <div><span>Payment</span><StatusChip status={data.payment_status ?? data.status} /></div>
             <div><span>Document</span><StatusChip status={data.status} /></div>
+            <div><span>Dispute</span><strong>{data.has_open_dispute ? 'Open - under review' : 'None'}</strong></div>
             <div><span>Period</span><strong>{formatDate(data.date_from)} – {formatDate(data.date_to)}</strong></div>
             <div><span>Bills</span><strong>{formatNumber(data.bill_count ?? data.bill_ids.length)}</strong></div>
             <div><span>Total</span><strong>{formatMoney(data.total_amount, currency)}</strong></div>
@@ -423,7 +424,14 @@ export function InvoicesPage() {
             key: 'number',
             label: 'Invoice',
             cardLabel: true,
-            render: (row) => <TruncatedText value={row.invoice_no} max={26} />,
+            render: (row) => (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <TruncatedText value={row.invoice_no} max={24} />
+                {row.has_open_dispute ? (
+                  <span className="chip chip-warning" title="An open dispute is under review">Dispute</span>
+                ) : null}
+              </span>
+            ),
             exportValue: (row) => row.invoice_no,
             sortValue: (row) => row.invoice_no,
           },

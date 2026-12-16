@@ -11,6 +11,7 @@ export interface Invoice {
   total_outstanding: number
   status: string
   payment_status?: string
+  has_open_dispute?: boolean
   date_from?: string | null
   date_to?: string | null
   notes?: string | null
