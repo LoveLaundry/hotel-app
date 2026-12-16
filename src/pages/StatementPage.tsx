@@ -49,7 +49,7 @@ interface Statement {
   closing_balance: number
   invoices: StatementInvoice[]
   payments: StatementPayment[]
-  disputes: StatementDispute[]
+  disputes?: StatementDispute[]
   currency: string
 }
 
@@ -69,6 +69,10 @@ export function StatementPage() {
     '/client-portal/statement',
     params,
   )
+  // Older deployments may not return every section yet: never crash the page.
+  const invoices = data?.invoices ?? []
+  const payments = data?.payments ?? []
+  const disputes = data?.disputes ?? []
 
   const setThisMonth = () => {
     setFrom(iso(new Date(today.getFullYear(), today.getMonth(), 1)))
@@ -126,14 +130,14 @@ export function StatementPage() {
 
             <div className="overview-stats">
               <Stat label="Opening balance" value={formatMoney(data.opening_balance, data.currency)} hint="Implied from the live balance" />
-              <Stat label="Invoiced in period" value={formatMoney(data.invoiced_total, data.currency)} hint={`${data.invoices.length} invoice${data.invoices.length === 1 ? '' : 's'}`} />
-              <Stat label="Paid in period" value={formatMoney(data.paid_total, data.currency)} hint={`${data.payments.length} receipt${data.payments.length === 1 ? '' : 's'}`} />
+              <Stat label="Invoiced in period" value={formatMoney(data.invoiced_total, data.currency)} hint={`${invoices.length} invoice${data.invoices.length === 1 ? '' : 's'}`} />
+              <Stat label="Paid in period" value={formatMoney(data.paid_total, data.currency)} hint={`${payments.length} receipt${payments.length === 1 ? '' : 's'}`} />
               <Stat label="Closing balance" value={formatMoney(data.closing_balance, data.currency)} hint="Outstanding right now" />
             </div>
 
             <section className="statement-doc__section" aria-labelledby="statement-invoices">
               <h3 id="statement-invoices">Invoices issued</h3>
-              {data.invoices.length === 0 ? (
+              {invoices.length === 0 ? (
                 <p className="fp-detail-note">No invoices were issued in this period.</p>
               ) : (
                 <div className="data-table-wrap">
@@ -149,7 +153,7 @@ export function StatementPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.invoices.map((invoice) => (
+                      {invoices.map((invoice) => (
                         <tr key={invoice.id}>
                           <td className="font-semibold">{invoice.invoice_no}</td>
                           <td>{formatDate(invoice.created_at)}</td>
@@ -167,7 +171,7 @@ export function StatementPage() {
 
             <section className="statement-doc__section" aria-labelledby="statement-payments">
               <h3 id="statement-payments">Receipts recorded</h3>
-              {data.payments.length === 0 ? (
+              {payments.length === 0 ? (
                 <p className="fp-detail-note">No payments were recorded in this period.</p>
               ) : (
                 <div className="data-table-wrap">
@@ -183,7 +187,7 @@ export function StatementPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.payments.map((payment) => (
+                      {payments.map((payment) => (
                         <tr key={payment.id}>
                           <td>{formatDate(payment.payment_date)}</td>
                           <td className="font-semibold tabular-nums">{formatMoney(payment.amount, data.currency)}</td>
@@ -201,7 +205,7 @@ export function StatementPage() {
 
             <section className="statement-doc__section" aria-labelledby="statement-disputes">
               <h3 id="statement-disputes">Disputes raised</h3>
-              {data.disputes.length === 0 ? (
+              {disputes.length === 0 ? (
                 <p className="fp-detail-note">No disputes were raised in this period.</p>
               ) : (
                 <div className="data-table-wrap">
@@ -216,7 +220,7 @@ export function StatementPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.disputes.map((dispute) => (
+                      {disputes.map((dispute) => (
                         <tr key={dispute.id}>
                           <td>{formatDate(dispute.created_at)}</td>
                           <td>
