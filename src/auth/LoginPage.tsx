@@ -10,6 +10,7 @@ import {
   Search,
   ShieldCheck,
   UserRound,
+  WashingMachine,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { errorMessage } from '../api/client'
@@ -119,6 +120,17 @@ export function LoginPage() {
         <AuthVisual />
 
         <div className="auth-card">
+          {/* The photographic panel is hidden on phones; keep the identity here. */}
+          <div className="auth-mobile-brand">
+            <span className="visual-mark" aria-hidden="true">
+              <WashingMachine />
+            </span>
+            <div>
+              <p className="visual-kicker">Hotel desk</p>
+              <p className="visual-title">LoveLaundry operations</p>
+            </div>
+          </div>
+
           <div className="auth-head">
             <p className="auth-kicker">Secure access</p>
             <h1 className="auth-title">{appConfig.title}</h1>

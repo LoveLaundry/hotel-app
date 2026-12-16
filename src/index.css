@@ -4405,3 +4405,37 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   font-size: 0.7rem;
   color: var(--text-faint);
 }
+
+/* Sign-in identity when the photographic panel is hidden, plus tighter
+   phone margins so the form keeps a comfortable line length. */
+.auth-mobile-brand {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .auth-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .auth-mobile-brand .visual-mark {
+    width: 38px;
+    border-color: var(--brand-border);
+  }
+
+  .auth-mobile-brand .visual-kicker {
+    color: var(--text-primary);
+  }
+
+  .auth-mobile-brand .visual-title {
+    color: var(--text-muted);
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-layout {
+    padding: 1rem 0.9rem;
+  }
+}
