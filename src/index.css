@@ -3692,3 +3692,281 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
 .fp-drawer .sidebar-link.is-active::before {
   background: var(--brand);
 }
+
+/* ── Overview dashboard ──────────────────────────────────────────────────── */
+.overview-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(420px 120px at 0% 0%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 75%),
+    linear-gradient(120deg, var(--brand-soft), color-mix(in srgb, var(--surface) 72%, var(--brand-soft)));
+  padding: 1rem 1.15rem;
+}
+
+.overview-hero__copy {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+.overview-hero__eyebrow {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-text);
+}
+
+.overview-hero__title {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.overview-hero__meta {
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.overview-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.overview-attention {
+  margin-top: 1.1rem;
+}
+
+.overview-attention h2 {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.overview-attention ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.55rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-attention a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 0.6rem 0.75rem;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.overview-attention a:hover {
+  border-color: var(--brand-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.overview-attention__dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--text-faint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.overview-attention__dot.is-warning {
+  background: var(--warning-text);
+}
+
+.overview-attention__dot.is-info {
+  background: var(--info-text);
+}
+
+.overview-attention__dot.is-neutral {
+  background: var(--text-muted);
+}
+
+.overview-attention__text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.overview-attention__text strong {
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.overview-attention__text small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.overview-attention a > svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+
+.overview-columns {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .overview-columns {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.overview-columns .overview-quick {
+  margin-top: 0;
+}
+
+.overview-updates {
+  min-width: 0;
+}
+
+.overview-updates__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-updates__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 0.6rem 0.7rem;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.overview-updates__item:hover {
+  border-color: var(--brand-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.overview-updates__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.overview-updates__icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.overview-updates__body {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.1rem;
+}
+
+.overview-updates__body strong {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.overview-updates__body small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.overview-updates__body time {
+  font-size: 0.68rem;
+  color: var(--text-faint);
+}
+
+.overview-updates__item > svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  margin-top: 0.35rem;
+  color: var(--text-faint);
+}
+
+.overview-updates__empty {
+  margin: 0.6rem 0 0;
+  border: 1px dashed var(--border-2);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.overview-updates__all {
+  display: inline-flex;
+  margin-top: 0.65rem;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 640px) {
+  .overview-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .overview-stat-link .stat-card {
+    padding: 0.75rem 0.8rem;
+  }
+
+  .overview-stat-link .stat-value {
+    font-size: 1.15rem;
+  }
+
+  .overview-stat-link .stat-hint {
+    font-size: 0.7rem;
+  }
+}
+
+/* feature-pack.css loads after this file, so overview overrides need one
+   more specificity level to win. */
+.app-main .overview-stats {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .app-main .overview-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+}
