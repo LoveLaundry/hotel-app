@@ -39,7 +39,7 @@ export function AboutPage({ onClose }: { onClose?: () => void }) {
         <p className="about-copy">
           {isShop
             ? 'This portal gives your shop a clear, scoped view of orders, bills and balances with the laundry account you sign in under.'
-            : 'This portal gives your property a clear, scoped view of gate passes, linen tags, deliveries and invoices with the laundry account you sign in under.'}
+            : 'This portal gives your property a clear, scoped view of gate passes, linen tags, deliveries, bills, invoices and payments with the laundry account you sign in under.'}
         </p>
 
         <p className="about-copy">

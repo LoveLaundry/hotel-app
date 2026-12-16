@@ -53,7 +53,7 @@ export function RegisterPage() {
         <div className="auth-card">
           <div className="auth-head">
             <p className="auth-kicker">Account access</p>
-            <h1 className="auth-title">Registration</h1>
+            <h1 className="auth-title">Account guidance</h1>
             <p className="auth-subtitle">{appConfig.title}</p>
           </div>
 

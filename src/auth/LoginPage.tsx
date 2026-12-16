@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import {
   ArrowRight,
   Building2,
@@ -319,6 +319,11 @@ export function LoginPage() {
                     This portal accepts hotel accounts only. If the same username exists at several laundries,
                     you will be asked which one to use after the first step. Contact your platform administrator
                     if your account is missing or suspended.
+                  </p>
+                  <p style={{ margin: '0.55rem 0 0' }}>
+                    <Link to="/register" className="text-link">
+                      Password rules &amp; account guidance
+                    </Link>
                   </p>
                 </CollapsibleSection>
 

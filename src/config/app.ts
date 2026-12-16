@@ -10,7 +10,7 @@ export interface NavItem {
 
 export const appConfig = {
   title: 'Hotel Desk',
-  tagline: 'Gate passes, linens, deliveries and invoices in one place',
+  tagline: 'Gate passes, linens, deliveries, bills, invoices and payments in one place',
   authKind: 'client' as 'staff' | 'client',
   /** /client/auth/login — the only sign-in this app may call. */
   /** Hotel side of the business; sent at sign-in so a shared username cannot be confused with a shop login. */
