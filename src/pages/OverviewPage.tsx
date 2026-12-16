@@ -181,6 +181,14 @@ export function OverviewPage() {
         onRetry={reload}
         emptyTitle="No summary is available yet"
         emptyDetail="Your provider has not published a monthly summary for this account. Refresh to try again."
+        emptyAction={
+          <>
+            <RefreshButton onRefresh={reload} label="Refresh overview" />
+            <Link to="/scan" className="btn btn-primary">
+              <ScanLine aria-hidden="true" /> Scan linen
+            </Link>
+          </>
+        }
       >
         <section className="overview-hero" aria-label="Month at a glance">
           <div className="overview-hero__copy">

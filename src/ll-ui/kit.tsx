@@ -90,6 +90,7 @@ export function StateBox({
   onRetry,
   emptyTitle = 'Nothing here yet.',
   emptyDetail,
+  emptyAction,
   children,
 }: {
   loading: boolean
@@ -98,6 +99,7 @@ export function StateBox({
   onRetry?: () => void
   emptyTitle?: string
   emptyDetail?: string
+  emptyAction?: ReactNode
   children: ReactNode
 }) {
   if (loading) {
@@ -139,6 +141,7 @@ export function StateBox({
           </span>
           <p className="state-box-text">{emptyTitle}</p>
           {emptyDetail ? <p className="state-box-detail">{emptyDetail}</p> : null}
+          {emptyAction ? <div className="state-actions">{emptyAction}</div> : null}
         </div>
       </div>
     )

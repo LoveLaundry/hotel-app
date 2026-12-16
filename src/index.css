@@ -3970,3 +3970,21 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
     gap: 0.6rem;
   }
 }
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+/* Numbers that are compared down a column must share digit widths. */
+.data-table td,
+.fp-detail-row,
+.fp-card dd,
+.stat-value,
+.pagination-count,
+.fp-freshness {
+  font-variant-numeric: tabular-nums;
+}
