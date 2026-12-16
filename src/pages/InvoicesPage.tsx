@@ -63,6 +63,45 @@ const STATUS_OPTIONS = [
   { value: 'PAID', label: 'Paid' },
 ]
 
+/** Paid / total bar - the quickest read of an invoice's money state. */
+function PaymentProgress({
+  paid,
+  total,
+  outstanding,
+  currency = 'LKR',
+}: {
+  paid: number
+  total: number
+  outstanding: number
+  currency?: string
+}) {
+  const percent = total > 0 ? Math.round(Math.min(1, Math.max(0, paid / total)) * 100) : 0
+  const tone = percent >= 100 ? 'is-paid' : percent > 0 ? 'is-partial' : 'is-open'
+  return (
+    <div className={`fp-pay-progress ${tone}`}>
+      <div className="fp-pay-progress__head">
+        <span>
+          <strong>{formatMoney(paid, currency)}</strong> of {formatMoney(total, currency)} settled
+        </span>
+        <span>{percent}%</span>
+      </div>
+      <div
+        className="fp-pay-progress__track"
+        role="progressbar"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Invoice payment progress"
+      >
+        <span style={{ width: `${percent}%` }} />
+      </div>
+      <p className="fp-pay-progress__foot">
+        {outstanding > 0 ? `${formatMoney(outstanding, currency)} outstanding` : 'Fully settled'}
+      </p>
+    </div>
+  )
+}
+
 function InvoiceDetailBody({ id }: { id: string }) {
   const { data, error, loading, reload } = useQuery<InvoiceDetail>(`/client-portal/invoices/${id}`)
   const currency = 'LKR'
@@ -81,6 +120,13 @@ function InvoiceDetailBody({ id }: { id: string }) {
             <div><span>Outstanding</span><strong>{formatMoney(data.total_outstanding, currency)}</strong></div>
             <div><span>Issued</span><strong>{formatDate(data.created_at)}</strong></div>
           </div>
+
+          <PaymentProgress
+            paid={data.total_paid}
+            total={data.total_amount}
+            outstanding={data.total_outstanding}
+            currency={currency}
+          />
 
           {data.notes ? <p className="fp-detail-note">{data.notes}</p> : null}
 
@@ -149,6 +195,18 @@ export function InvoicesPage() {
   )
   const rows = data?.items ?? []
   const total = data?.total ?? 0
+  const insights = useMemo(
+    () =>
+      rows.reduce(
+        (acc, row) => ({
+          outstanding: acc.outstanding + (row.total_outstanding ?? 0),
+          paid: acc.paid + (row.total_paid ?? 0),
+          partially: acc.partially + ((row.payment_status ?? '').toUpperCase() === 'PARTIALLY_PAID' ? 1 : 0),
+        }),
+        { outstanding: 0, paid: 0, partially: 0 },
+      ),
+    [rows],
+  )
   const pagination = useMemo(
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
@@ -178,6 +236,15 @@ export function InvoicesPage() {
         <p className="fp-filter-scope" role="note">
           Filters are applied by the server across all records, not just this page.
         </p>
+      ) : null}
+
+      {rows.length > 0 ? (
+        <div className="fp-list-insights" role="status">
+          <span><strong>{rows.length}</strong> invoices on this page</span>
+          <span><strong>{formatMoney(insights.outstanding, 'LKR')}</strong> outstanding</span>
+          <span><strong>{formatMoney(insights.paid, 'LKR')}</strong> paid</span>
+          <span><strong>{insights.partially}</strong> partially paid</span>
+        </div>
       ) : null}
 
       {truncated ? (
