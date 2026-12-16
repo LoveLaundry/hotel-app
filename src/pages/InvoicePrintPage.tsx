@@ -69,7 +69,8 @@ export function InvoicePrintPage() {
               </div>
             </section>
 
-            <table className="invoice-doc__table">
+            <div className="invoice-doc__table-wrap">
+              <table className="invoice-doc__table">
               <thead>
                 <tr>
                   <th>Bill / item</th>
@@ -98,11 +99,13 @@ export function InvoicePrintPage() {
                 </tr>
               </tfoot>
             </table>
+            </div>
 
             {(data.payments ?? []).length > 0 ? (
               <section className="invoice-doc__payments">
                 <h2>Payments received</h2>
-                <table className="invoice-doc__table">
+                <div className="invoice-doc__table-wrap">
+              <table className="invoice-doc__table">
                   <thead>
                     <tr>
                       <th>Date</th>
@@ -123,6 +126,7 @@ export function InvoicePrintPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </section>
             ) : null}
 

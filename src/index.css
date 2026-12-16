@@ -4638,3 +4638,32 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+/* The invoice table is a document grid: let it scroll on very narrow
+   screens instead of clipping its amount column. */
+.invoice-doc__table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.invoice-doc__table td:first-child,
+.invoice-doc__table th:first-child {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .invoice-doc {
+    padding: 1rem;
+  }
+
+  .invoice-doc__table th,
+  .invoice-doc__table td {
+    padding: 0.35rem 0.3rem;
+  }
+}
+
+@media print {
+  .invoice-doc__table-wrap {
+    overflow: visible;
+  }
+}
