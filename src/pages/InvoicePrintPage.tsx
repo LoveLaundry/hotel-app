@@ -99,6 +99,33 @@ export function InvoicePrintPage() {
               </tfoot>
             </table>
 
+            {(data.payments ?? []).length > 0 ? (
+              <section className="invoice-doc__payments">
+                <h2>Payments received</h2>
+                <table className="invoice-doc__table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Method / reference</th>
+                      <th className="num">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(data.payments ?? []).map((payment) => (
+                      <tr key={payment.id}>
+                        <td>{formatDate(payment.payment_date)}</td>
+                        <td>
+                          {[payment.payment_method, payment.reference].filter(Boolean).join(' · ') || '—'}
+                          {payment.reversed_at ? ' · reversed' : ''}
+                        </td>
+                        <td className="num">{formatMoney(payment.amount, CURRENCY)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ) : null}
+
             {data.notes ? <p className="invoice-doc__notes">{data.notes}</p> : null}
 
             <footer className="invoice-doc__foot">

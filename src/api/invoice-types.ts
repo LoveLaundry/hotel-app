@@ -38,6 +38,18 @@ export interface InvoiceBill {
   payment_status?: string
 }
 
+export interface InvoicePayment {
+  id: string
+  bill_id?: string
+  amount: number
+  payment_date: string
+  payment_method?: string
+  reference?: string
+  status?: string
+  reversed_at?: string | null
+}
+
 export interface InvoiceDetail extends Invoice {
   bills: InvoiceBill[]
+  payments?: InvoicePayment[]
 }

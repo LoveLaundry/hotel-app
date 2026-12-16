@@ -136,6 +136,25 @@ function InvoiceDetailBody({ id }: { id: string }) {
               </section>
             ))}
           </div>
+
+          <h4 className="fp-detail-subheading">Payments</h4>
+          {(data.payments ?? []).length === 0 ? (
+            <p className="fp-detail-note">No payments recorded against this invoice yet.</p>
+          ) : (
+            <ul className="fp-detail-list">
+              {(data.payments ?? []).map((payment) => (
+                <li key={payment.id}>
+                  <span>
+                    {formatDate(payment.payment_date)}
+                    {payment.payment_method ? ` · ${payment.payment_method}` : ''}
+                    {payment.reference ? ` · ${payment.reference}` : ''}
+                    {payment.reversed_at ? ' · reversed' : ''}
+                  </span>
+                  <strong>{formatMoney(payment.amount, currency)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       ) : null}
     </StateBox>
