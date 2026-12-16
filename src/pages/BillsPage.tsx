@@ -309,14 +309,18 @@ const SORT_OPTIONS = [
 export function BillsPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
+  const [invoicedFilter, setInvoicedFilter] = useState<'all' | 'invoiced' | 'uninvoiced'>('all')
   const { filters, settled, set: setFilter, isActive } = useServerFilters()
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
     setPage(0)
   }
   const params = useMemo(
-    () => serverListParams(settled, { skip: page * pageSize, limit: pageSize }, { statusParam: 'payment_status' }),
-    [settled, page, pageSize],
+    () => ({
+      ...serverListParams(settled, { skip: page * pageSize, limit: pageSize }, { statusParam: 'payment_status' }),
+      ...(invoicedFilter === 'all' ? {} : { invoiced: invoicedFilter === 'invoiced' ? 'true' : 'false' }),
+    }),
+    [settled, page, pageSize, invoicedFilter],
   )
   const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
     '/client-portal/bills',
@@ -350,7 +354,29 @@ export function BillsPage() {
         sortOptions={SORT_OPTIONS}
         statusParamLabel="Payment status"
       />
-      {isActive ? (
+      <div className="fp-chip-row" role="group" aria-label="Invoice state">
+        {(
+          [
+            ['all', 'All bills'],
+            ['invoiced', 'Invoiced'],
+            ['uninvoiced', 'Not invoiced'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={invoicedFilter === value}
+            className={`fp-chip-toggle${invoicedFilter === value ? ' is-active' : ''}`}
+            onClick={() => {
+              setInvoicedFilter(value)
+              setPage(0)
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {isActive || invoicedFilter !== 'all' ? (
         <p className="fp-filter-scope" role="note">
           Filters are applied by the server across all records, not just this page.
         </p>

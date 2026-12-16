@@ -4116,3 +4116,36 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
 .fp-card dl > div:last-child {
   border-bottom: 0;
 }
+
+/* Quick chip filters above a list. */
+.fp-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+}
+
+.fp-chip-toggle {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0.3rem 0.7rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.fp-chip-toggle:hover {
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+
+.fp-chip-toggle.is-active {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
