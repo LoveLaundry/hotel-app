@@ -3583,3 +3583,20 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
 .sidebar-brand {
   height: 56px;
 }
+
+/* Keep the sticky header under 56px at every width and let its elevation
+   arrive smoothly once the page actually scrolls. */
+.topbar-main {
+  min-height: 54px;
+  padding-block: 0.35rem;
+}
+
+.app-topbar {
+  transition: box-shadow 160ms var(--ease-out);
+}
+
+@media (max-width: 640px) {
+  .topbar-main {
+    padding: 0.25rem 0.9rem;
+  }
+}
