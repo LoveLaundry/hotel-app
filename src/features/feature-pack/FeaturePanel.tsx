@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronDown, Copy, Search, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, Copy, Search, Sparkles, X } from 'lucide-react'
 import clsx from 'clsx'
 import { PageHeader } from '../../ui/kit'
 import { useFeatures } from './context'
@@ -144,7 +144,7 @@ export function FeatureGuide({
           <div className="fp-drawer-head">
             <h2 id="fp-guide-title">Feature guide</h2>
             <button type="button" className="btn btn-ghost fp-icon-button" onClick={onClose} aria-label="Close feature guide">
-              ×
+              <X aria-hidden="true" />
             </button>
           </div>
           <div className="fp-guide-scroll">{content}</div>

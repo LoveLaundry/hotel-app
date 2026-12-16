@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, FileText, Shirt, Ticket, Truck } from 'lucide-react'
+import { ArrowUpRight, FileText, ScanLine, Shirt, Ticket, Truck } from 'lucide-react'
 import { Notice, PageHeader, Stat, StateBox } from '../ui/kit'
 import { formatNumber } from '../features/feature-pack/utils'
 import { DataFreshness, RefreshButton } from '../features/feature-pack/components'
@@ -19,7 +19,7 @@ interface Summary {
 const QUICK_LINKS = [
   { to: '/gate-passes', label: 'Gate passes', hint: 'Collections from your property', Icon: Ticket },
   { to: '/linens', label: 'Linen tags', hint: 'Tag identity and movement history', Icon: Shirt },
-  { to: '/deliveries', label: 'Deliveries', hint: 'Returns and corrections', Icon: Truck },
+  { to: '/deliveries', label: 'Incoming deliveries', hint: 'Laundry deliveries received at your property', Icon: Truck },
   { to: '/invoices', label: 'Invoices', hint: 'Charges and settlement status', Icon: FileText },
 ] as const
 
@@ -31,12 +31,16 @@ export function OverviewPage() {
       <PageHeader
         title={data?.hotel ?? 'Overview'}
         subtitle="This month with your laundry provider"
+        actions={
+          <>
+            <DataFreshness at={lastUpdated} loading={updating} />
+            <RefreshButton onRefresh={reload} label="Refresh overview" />
+            <Link to="/scan" className="btn btn-primary">
+              <ScanLine aria-hidden="true" /> Scan linen
+            </Link>
+          </>
+        }
       />
-
-      <div className="fp-table-toolbar fp-toolbar-separated">
-        <DataFreshness at={lastUpdated} loading={updating} />
-        <RefreshButton onRefresh={reload} label="Refresh overview" />
-      </div>
 
       <StateBox
         loading={loading}
@@ -51,7 +55,7 @@ export function OverviewPage() {
             <Stat label="Open gate passes" value={formatNumber(data?.open_gate_passes)} hint="Still at the laundry" />
           </Link>
           <Link to="/deliveries" className="overview-stat-link">
-            <Stat label="Deliveries this month" value={formatNumber(data?.deliveries_this_month)} />
+            <Stat label="Received this month" value={formatNumber(data?.deliveries_this_month)} />
           </Link>
           <Link to="/invoices" className="overview-stat-link">
             <Stat

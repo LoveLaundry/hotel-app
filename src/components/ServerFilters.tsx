@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Search, SlidersHorizontal } from 'lucide-react'
+import clsx from 'clsx'
 
 /**
  * Server-side list filtering for the client portal.
@@ -74,6 +75,14 @@ export function ServerFiltersBar({
   showDates?: boolean
   showSort?: boolean
 }) {
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const activeCount =
+    (filters.status ? 1 : 0) +
+    (filters.dateFrom ? 1 : 0) +
+    (filters.dateTo ? 1 : 0) +
+    (filters.sort ? 1 : 0)
+  const hasAdvanced =
+    statusOptions.length > 0 || showDates || (showSort && sortOptions.length > 0)
   return (
     <div className="server-filters" role="search" aria-label="Server-side filters">
       <label className="server-filters__search">
@@ -88,74 +97,89 @@ export function ServerFiltersBar({
         />
       </label>
 
-      {statusOptions.length > 0 ? (
-        <label className="server-filters__field">
-          <span>{statusParamLabel}</span>
-          <select
-            className="field-input"
-            value={filters.status}
-            onChange={(event) => onChange({ status: event.target.value })}
-          >
-            <option value="">All statuses</option>
-            {statusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
-      {showDates ? (
-        <>
-          <label className="server-filters__field">
-            <span>From</span>
-            <input
-              type="date"
-              className="field-input"
-              value={filters.dateFrom}
-              onChange={(event) => onChange({ dateFrom: event.target.value })}
-            />
-          </label>
-          <label className="server-filters__field">
-            <span>To</span>
-            <input
-              type="date"
-              className="field-input"
-              value={filters.dateTo}
-              onChange={(event) => onChange({ dateTo: event.target.value })}
-            />
-          </label>
-        </>
-      ) : null}
-
-      {showSort && sortOptions.length > 0 ? (
-        <label className="server-filters__field">
-          <span>Sort by</span>
-          <select
-            className="field-input"
-            value={filters.sort}
-            onChange={(event) => onChange({ sort: event.target.value })}
-          >
-            <option value="">Default order</option>
-            {sortOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
-      {filters.order !== 'desc' || filters.sort ? (
+      {hasAdvanced ? (
         <button
           type="button"
-          className="btn btn-ghost"
-          onClick={() => onChange({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
+          className="btn btn-secondary server-filters__toggle"
+          aria-expanded={advancedOpen}
+          onClick={() => setAdvancedOpen((current) => !current)}
         >
-          {filters.order === 'asc' ? 'Ascending' : 'Descending'}
+          <SlidersHorizontal aria-hidden="true" />
+          Filters
+          {activeCount > 0 ? <span className="server-filters__count">{activeCount}</span> : null}
         </button>
       ) : null}
+
+      <div className={clsx('server-filters__advanced', advancedOpen && 'is-open')}>
+        {statusOptions.length > 0 ? (
+          <label className="server-filters__field">
+            <span>{statusParamLabel}</span>
+            <select
+              className="field-input"
+              value={filters.status}
+              onChange={(event) => onChange({ status: event.target.value })}
+            >
+              <option value="">All statuses</option>
+              {statusOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        {showDates ? (
+          <>
+            <label className="server-filters__field">
+              <span>From</span>
+              <input
+                type="date"
+                className="field-input"
+                value={filters.dateFrom}
+                onChange={(event) => onChange({ dateFrom: event.target.value })}
+              />
+            </label>
+            <label className="server-filters__field">
+              <span>To</span>
+              <input
+                type="date"
+                className="field-input"
+                value={filters.dateTo}
+                onChange={(event) => onChange({ dateTo: event.target.value })}
+              />
+            </label>
+          </>
+        ) : null}
+
+        {showSort && sortOptions.length > 0 ? (
+          <label className="server-filters__field">
+            <span>Sort by</span>
+            <select
+              className="field-input"
+              value={filters.sort}
+              onChange={(event) => onChange({ sort: event.target.value })}
+            >
+              <option value="">Default order</option>
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        {filters.order !== 'desc' || filters.sort ? (
+          <button
+            type="button"
+            className="btn btn-ghost server-filters__order"
+            onClick={() => onChange({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
+          >
+            {filters.order === 'asc' ? 'Ascending' : 'Descending'}
+          </button>
+        ) : null}
+      </div>
     </div>
   )
 }

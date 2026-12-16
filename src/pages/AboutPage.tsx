@@ -1,4 +1,4 @@
-import { BadgeCheck, Building2, Info, ShieldCheck, Store, WashingMachine } from 'lucide-react'
+import { BadgeCheck, Building2, Info, ShieldCheck, Store, WashingMachine, X } from 'lucide-react'
 import { appConfig } from '../config/app'
 import { useFocusTrap, useEscape } from '../features/feature-pack/hooks'
 import { BeyondCredit } from '../ui/BeyondCredit'
@@ -95,7 +95,7 @@ export function AboutPage({ onClose }: { onClose?: () => void }) {
         <div className="fp-drawer-head">
           <h2 id="about-dialog-title">About this portal</h2>
           <button type="button" className="btn btn-ghost fp-icon-button" onClick={onClose} aria-label="Close about">
-            ×
+            <X aria-hidden="true" />
           </button>
         </div>
         <div className="about-dialog-scroll">{content}</div>

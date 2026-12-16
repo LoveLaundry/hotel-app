@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -8,6 +8,7 @@ import {
   HelpCircle,
   Info,
   LayoutDashboard,
+  LoaderCircle,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -37,7 +38,7 @@ import {
 import { useLocalStorageState, useScrolled } from '../features/feature-pack/hooks'
 import { useQuery } from '../api/hooks'
 import { promptForCameraPermission } from '../features/linens/camera-permission'
-import { associationStatusLabel, friendlyRole, normalizeAssociation, STORAGE_KEYS } from '../features/feature-pack/utils'
+import { associationStatusLabel, friendlyRole, normalizeAssociation, STORAGE_KEYS, type AssociationLike } from '../features/feature-pack/utils'
 import clsx from 'clsx'
 
 const NAV_ICONS: Record<string, LucideIcon> = {
@@ -61,7 +62,7 @@ function currentPageLabel(pathname: string): string {
   return 'Page not found'
 }
 
-type NavVariant = 'sidebar' | 'mobile' | 'drawer'
+type NavVariant = 'sidebar' | 'drawer'
 
 function NavList({
   pathname,
@@ -74,12 +75,10 @@ function NavList({
   collapsed?: boolean
   onNavigate?: () => void
 }) {
-  const linkClass =
-    variant === 'mobile' ? 'mobile-nav-link' : 'sidebar-link'
   return (
     <nav
-      className={variant === 'mobile' ? 'mobile-nav' : variant === 'drawer' ? 'fp-drawer-nav' : 'sidebar-nav'}
-      aria-label={variant === 'mobile' ? 'Quick navigation' : variant === 'drawer' ? 'Mobile navigation' : 'Main navigation'}
+      className={variant === 'drawer' ? 'fp-drawer-nav' : 'sidebar-nav'}
+      aria-label={variant === 'drawer' ? 'Mobile navigation' : 'Main navigation'}
     >
       {appConfig.nav.map((item) => {
         const Icon = NAV_ICONS[item.path] ?? LayoutDashboard
@@ -88,7 +87,7 @@ function NavList({
             key={item.path}
             to={item.path}
             end={item.path === '/'}
-            className={({ isActive }) => clsx(linkClass, isActive && 'is-active')}
+            className={({ isActive }) => clsx('sidebar-link', isActive && 'is-active')}
             aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
             title={collapsed ? item.label : undefined}
             onClick={() => {
@@ -113,6 +112,49 @@ function NavList({
         )
       })}
     </nav>
+  )
+}
+
+function LaundryPicker({
+  choices,
+  current,
+  switching,
+  onChange,
+  className,
+}: {
+  choices: AssociationLike[]
+  current: string | undefined
+  switching: string | null
+  onChange: (id: string) => void
+  className?: string
+}) {
+  return (
+    <label className={clsx('select-wrap', className)}>
+      <Building2 aria-hidden="true" />
+      <span className="sr-only">Switch laundry</span>
+      <select
+        value={current ?? ''}
+        onChange={(event) => onChange(event.target.value)}
+        className="field-input select-input scope-select"
+        disabled={switching !== null}
+        aria-label="Switch laundry"
+      >
+        {choices.map((choice) => {
+          const blocked = Boolean(choice.status) && choice.status !== 'ACTIVE'
+          return (
+            <option
+              key={`${choice.laundry_id}-${choice.client_name}`}
+              value={choice.laundry_id}
+              disabled={blocked}
+            >
+              {blocked
+                ? `${choice.laundry_name} (${associationStatusLabel(choice.status)})`
+                : choice.laundry_name}
+            </option>
+          )
+        })}
+      </select>
+    </label>
   )
 }
 
@@ -194,6 +236,9 @@ export function AppShell() {
         <NavList pathname={location.pathname} variant="sidebar" collapsed={collapsed} />
 
         <div className="sidebar-bottom">
+          <div className="sidebar-theme">
+            <ThemeSwitcher className="fp-sidebar-theme" />
+          </div>
           <button
             type="button"
             className="sidebar-link"
@@ -263,38 +308,18 @@ export function AppShell() {
                 <Sparkles aria-hidden="true" />
               </button>
               {canSwitch ? (
-                <label className="select-wrap">
-                  <Building2 aria-hidden="true" />
-                  <span className="sr-only">Switch laundry</span>
-                  <select
-                    value={currentLaundry ?? ''}
-                    onChange={(event) => void changeLaundry(event.target.value)}
-                    className="field-input select-input scope-select"
-                    disabled={switching !== null}
-                    aria-label="Switch laundry"
-                  >
-                    {choices.map((choice) => {
-                      const blocked = Boolean(choice.status) && choice.status !== 'ACTIVE'
-                      return (
-                        <option
-                          key={`${choice.laundry_id}-${choice.client_name}`}
-                          value={choice.laundry_id}
-                          disabled={blocked}
-                        >
-                          {blocked
-                            ? `${choice.laundry_name} (${associationStatusLabel(choice.status)})`
-                            : choice.laundry_name}
-                        </option>
-                      )
-                    })}
-                  </select>
-                </label>
+                <LaundryPicker
+                  className="topbar-laundry"
+                  choices={choices}
+                  current={currentLaundry}
+                  switching={switching}
+                  onChange={(id) => void changeLaundry(id)}
+                />
               ) : null}
 
-              <ThemeSwitcher compact className="fp-topbar-theme" />
-
-              <span className="topbar-optional">
-                <ScopeBadge label={scope} />
+              {/* The rail hides its theme picker when collapsed to icons. */}
+              <span className="topbar-theme-collapsed">
+                <ThemeSwitcher compact className="fp-topbar-theme" />
               </span>
 
               <div className="app-user">
@@ -309,8 +334,6 @@ export function AppShell() {
               </div>
             </div>
           </div>
-
-          <NavList pathname={location.pathname} variant="mobile" />
         </header>
 
         <main className="app-main" id="main-content" tabIndex={-1}>
@@ -328,8 +351,23 @@ export function AppShell() {
             </Notice>
           ) : null}
           {/* Switching laundry replaces the token and scope. Remount the routed
-              page so no query or form from the previous tenant survives. */}
-          <Outlet key={currentLaundry ?? 'none'} />
+              page so no query or form from the previous tenant survives.
+              Suspense sits here so the shell stays visible while a lazy page
+              chunk loads. */}
+          <Suspense
+            fallback={
+              <div className="state-box" role="status">
+                <div>
+                  <span className="state-icon is-loading" aria-hidden="true">
+                    <LoaderCircle />
+                  </span>
+                  <p className="state-box-text">Loading…</p>
+                </div>
+              </div>
+            }
+          >
+            <Outlet key={currentLaundry ?? 'none'} />
+          </Suspense>
         </main>
 
         <footer className="app-footer">
@@ -345,7 +383,32 @@ export function AppShell() {
       </div>
 
       <Drawer open={drawerOpen} title="Navigation" side="left" onClose={() => setDrawerOpen(false)}>
+        <div className="fp-drawer-profile">
+          <span className="app-avatar" aria-hidden="true">
+            <UserRound />
+          </span>
+          <div className="user-meta">
+            <p className="user-name">{user?.name ?? 'Signed-in user'}</p>
+            <p className="user-role">{friendlyRole(user?.role)}</p>
+            <LastSignInInfo />
+          </div>
+          <ScopeBadge label={scope} />
+        </div>
+
+        {canSwitch ? (
+          <div className="fp-drawer-field">
+            <span>Laundry account</span>
+            <LaundryPicker
+              choices={choices}
+              current={currentLaundry}
+              switching={switching}
+              onChange={(id) => void changeLaundry(id)}
+            />
+          </div>
+        ) : null}
+
         <NavList pathname={location.pathname} variant="drawer" onNavigate={() => setDrawerOpen(false)} />
+
         {/* The topbar hides these on phones; the drawer keeps them reachable. */}
         <div className="fp-drawer-tools">
           <ThemeSwitcher className="fp-drawer-theme" />

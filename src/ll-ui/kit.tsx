@@ -41,17 +41,26 @@ function statIcon(label: string): LucideIcon {
   return ClipboardList
 }
 
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string
+  subtitle?: string
+  actions?: ReactNode
+}) {
   const Icon = headerIcon(title)
   return (
     <div className="page-header">
       <span className="page-icon" aria-hidden="true">
         <Icon />
       </span>
-      <div>
+      <div className="page-header__body">
         <h1 className="page-title">{title}</h1>
         {subtitle ? <p className="page-subtitle">{subtitle}</p> : null}
       </div>
+      {actions ? <div className="page-header__actions">{actions}</div> : null}
     </div>
   )
 }

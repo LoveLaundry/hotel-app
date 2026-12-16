@@ -194,12 +194,13 @@ export function LinensPage() {
       <PageHeader
         title="Linen tracking"
         subtitle="Verify tagged linen and record hotel-side custody changes"
+        actions={
+          <>
+            <DataFreshness at={lastUpdated} loading={updating} />
+            <RefreshButton onRefresh={reload} label="Refresh linen list" />
+          </>
+        }
       />
-
-      <div className="fp-table-toolbar fp-toolbar-separated">
-        <DataFreshness at={lastUpdated} loading={updating} />
-        <RefreshButton onRefresh={reload} label="Refresh linen list" />
-      </div>
 
       <ServerFiltersBar
         filters={filters}

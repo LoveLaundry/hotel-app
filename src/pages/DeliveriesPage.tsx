@@ -25,9 +25,27 @@ interface Response {
   items: Delivery[]
 }
 
+/**
+ * The hotel receives these deliveries; the laundry sends them. The status
+ * vocabulary is therefore written from the hotel's side of the counter:
+ * DELIVERED means the hotel has received the linen, not that the hotel
+ * delivered anything.
+ */
+const DELIVERY_STATUS: Record<string, { label: string; tone: string }> = {
+  OUT_FOR_DELIVERY: { label: 'On the way', tone: 'chip chip-warning' },
+  DELIVERED: { label: 'Received by hotel', tone: 'chip chip-positive' },
+  CANCELLED: { label: 'Cancelled', tone: 'chip chip-danger' },
+  DRAFT: { label: 'Draft', tone: 'chip' },
+}
+
+function DeliveryStatus({ status }: { status: string }) {
+  const meta = DELIVERY_STATUS[(status ?? '').toUpperCase()]
+  return meta ? <span className={meta.tone}>{meta.label}</span> : <StatusChip status={status} />
+}
+
 const STATUS_OPTIONS = [
-  { value: 'OUT_FOR_DELIVERY', label: 'Out for delivery' },
-  { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'OUT_FOR_DELIVERY', label: 'On the way' },
+  { value: 'DELIVERED', label: 'Received by hotel' },
   { value: 'CANCELLED', label: 'Cancelled' },
 ]
 
@@ -63,14 +81,15 @@ export function DeliveriesPage() {
   return (
     <>
       <PageHeader
-        title="Deliveries"
-        subtitle="What came back, and whether anything was short"
+        title="Incoming deliveries"
+        subtitle="Laundry deliveries to your property, and whether anything was short"
+        actions={
+          <>
+            <DataFreshness at={lastUpdated} loading={updating} />
+            <RefreshButton onRefresh={reload} label="Refresh deliveries" />
+          </>
+        }
       />
-
-      <div className="fp-table-toolbar fp-toolbar-separated">
-        <DataFreshness at={lastUpdated} loading={updating} />
-        <RefreshButton onRefresh={reload} label="Refresh deliveries" />
-      </div>
 
       <ServerFiltersBar
         filters={filters}
@@ -92,7 +111,7 @@ export function DeliveriesPage() {
 
       <FeatureTable
         namespace="deliveries"
-        caption="Deliveries"
+        caption="Incoming deliveries"
         rows={rows}
         loading={loading}
         error={error}
@@ -102,16 +121,16 @@ export function DeliveriesPage() {
         getStatus={(row) => row.status}
         getDate={(row) => row.delivery_date}
         searchText={(row) => [row.delivered_by, row.received_by, row.status, row.delivery_date]}
-        detailTitle={(row) => `Delivery ${formatDate(row.delivery_date)}`}
+        detailTitle={(row) => `Incoming delivery ${formatDate(row.delivery_date)}`}
         renderDetail={(row) => {
           const totals = aggregateNestedItems(row)
           const corrections = normalizeItems<Record<string, unknown>>(row.corrections)
           return (
             <div className="fp-detail-grid">
-              <div><span>Delivered</span><strong>{formatDate(row.delivery_date)}</strong></div>
-              <div><span>Handed over by</span><strong>{row.delivered_by || '—'}</strong></div>
-              <div><span>Signed for by</span><strong>{row.received_by || '—'}</strong></div>
-              <div><span>Status</span><StatusChip status={row.status} /></div>
+              <div><span>Received on</span><strong>{formatDate(row.delivery_date)}</strong></div>
+              <div><span>Delivered by (laundry)</span><strong>{row.delivered_by || '—'}</strong></div>
+              <div><span>Received by (hotel)</span><strong>{row.received_by || '—'}</strong></div>
+              <div><span>Status</span><DeliveryStatus status={row.status} /></div>
               <div><span>Pieces</span><strong>{formatNumber(totals.pieces)}</strong></div>
               <div><span>Corrections</span><strong>{formatNumber(corrections.length)}</strong></div>
               {corrections.map((correction, index) => (
@@ -126,7 +145,7 @@ export function DeliveriesPage() {
         columns={[
           {
             key: 'date',
-            label: 'Delivered',
+            label: 'Received',
             cardLabel: true,
             render: (row) => formatDate(row.delivery_date),
             exportValue: (row) => row.delivery_date,
@@ -141,7 +160,7 @@ export function DeliveriesPage() {
           },
           {
             key: 'handed',
-            label: 'Handed over by',
+            label: 'Delivered by',
             optional: true,
             render: (row) => <TruncatedText value={row.delivered_by || '—'} max={22} />,
             exportValue: (row) => row.delivered_by,
@@ -149,7 +168,7 @@ export function DeliveriesPage() {
           },
           {
             key: 'signed',
-            label: 'Signed for by',
+            label: 'Received by',
             optional: true,
             render: (row) => <TruncatedText value={row.received_by || '—'} max={22} />,
             exportValue: (row) => row.received_by,
@@ -168,7 +187,7 @@ export function DeliveriesPage() {
           {
             key: 'status',
             label: 'Status',
-            render: (row) => <StatusChip status={row.status} />,
+            render: (row) => <DeliveryStatus status={row.status} />,
             exportValue: (row) => row.status,
             sortValue: (row) => row.status,
           },

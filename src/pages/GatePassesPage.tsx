@@ -26,16 +26,30 @@ interface Response {
   items: GatePass[]
 }
 
+const GATE_PASS_STATUS: Record<string, { label: string; tone: string }> = {
+  RECEIVED: { label: 'Collected by laundry', tone: 'chip chip-warning' },
+  PROCESSING: { label: 'At the laundry', tone: 'chip chip-warning' },
+  READY_FOR_DELIVERY: { label: 'Ready to return', tone: 'chip' },
+  PARTIALLY_DELIVERED: { label: 'Partially returned', tone: 'chip chip-warning' },
+  DELIVERED: { label: 'Returned to hotel', tone: 'chip chip-positive' },
+  CANCELLED: { label: 'Cancelled', tone: 'chip chip-danger' },
+}
+
+function GatePassStatus({ status }: { status: string }) {
+  const meta = GATE_PASS_STATUS[(status ?? '').toUpperCase()]
+  return meta ? <span className={meta.tone}>{meta.label}</span> : <StatusChip status={status} />
+}
+
 const STATUS_OPTIONS = [
-  { value: 'RECEIVED', label: 'Received' },
-  { value: 'PROCESSING', label: 'Processing' },
-  { value: 'READY_FOR_DELIVERY', label: 'Ready for delivery' },
-  { value: 'PARTIALLY_DELIVERED', label: 'Partially delivered' },
-  { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'RECEIVED', label: 'Collected by laundry' },
+  { value: 'PROCESSING', label: 'At the laundry' },
+  { value: 'READY_FOR_DELIVERY', label: 'Ready to return' },
+  { value: 'PARTIALLY_DELIVERED', label: 'Partially returned' },
+  { value: 'DELIVERED', label: 'Returned to hotel' },
 ]
 
 const SORT_OPTIONS = [
-  { value: 'receiving_date', label: 'Received date' },
+  { value: 'receiving_date', label: 'Collection date' },
   { value: 'gate_pass_number', label: 'Gate pass number' },
   { value: 'status', label: 'Status' },
 ]
@@ -68,12 +82,13 @@ export function GatePassesPage() {
       <PageHeader
         title="Gate passes"
         subtitle="Every collection taken from your property, newest first"
+        actions={
+          <>
+            <DataFreshness at={lastUpdated} loading={updating} />
+            <RefreshButton onRefresh={reload} label="Refresh gate passes" />
+          </>
+        }
       />
-
-      <div className="fp-table-toolbar fp-toolbar-separated">
-        <DataFreshness at={lastUpdated} loading={updating} />
-        <RefreshButton onRefresh={reload} label="Refresh gate passes" />
-      </div>
 
       <ServerFiltersBar
         filters={filters}
@@ -111,12 +126,12 @@ export function GatePassesPage() {
           return (
             <div className="fp-detail-grid">
               <div><span>Pass number</span><strong>{row.gate_pass_number}</strong></div>
-              <div><span>Received</span><strong>{formatDate(row.receiving_date)}</strong></div>
+              <div><span>Collected on</span><strong>{formatDate(row.receiving_date)}</strong></div>
               <div><span>Collected by</span><strong>{row.received_by || '—'}</strong></div>
               {row.quotation_id ? (
                 <div><span>Contract</span><strong>{row.quotation_id.slice(-8)}</strong></div>
               ) : null}
-              <div><span>Status</span><StatusChip status={row.status} /></div>
+              <div><span>Status</span><GatePassStatus status={row.status} /></div>
               <div><span>Pieces</span><strong>{formatNumber(totals.pieces)}</strong></div>
               <div><span>Line items</span><strong>{formatNumber(totals.lines)}</strong></div>
               {Object.entries(totals.categories).map(([category, count]) => (
@@ -136,7 +151,7 @@ export function GatePassesPage() {
           },
           {
             key: 'received',
-            label: 'Received',
+            label: 'Collected',
             render: (row) => formatDate(row.receiving_date),
             exportValue: (row) => row.receiving_date,
             sortValue: (row) => row.receiving_date,
@@ -159,7 +174,7 @@ export function GatePassesPage() {
           {
             key: 'status',
             label: 'Status',
-            render: (row) => <StatusChip status={row.status} />,
+            render: (row) => <GatePassStatus status={row.status} />,
             exportValue: (row) => row.status,
             sortValue: (row) => row.status,
           },

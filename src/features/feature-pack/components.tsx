@@ -340,7 +340,7 @@ export function Drawer({
   useEscape(open, onClose)
   if (!open) return null
   return (
-    <div className="fp-overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="fp-overlay fp-overlay--drawer" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div
         ref={trapRef}
         className={clsx('fp-drawer', side === 'left' ? 'is-left' : 'is-right')}
@@ -381,7 +381,7 @@ export function ConfirmDialog() {
           </button>
           <button
             type="button"
-            className={clsx('btn', confirmRequest.tone === 'danger' ? 'btn-primary' : 'btn-secondary')}
+            className={clsx('btn', confirmRequest.tone === 'danger' ? 'btn-danger' : 'btn-secondary')}
             onClick={() => {
               confirmRequest.onConfirm()
               closeConfirm()
@@ -725,20 +725,40 @@ export interface FeatureTableProps<T> {
 
 export function SkeletonRows({ columns = 5, rows = 5 }: { columns?: number; rows?: number }) {
   return (
-    <div className="data-table-wrap" role="status" aria-label="Loading rows">
-      <table className="data-table fp-table">
-        <tbody>
-          {Array.from({ length: rows }).map((_, rowIndex) => (
-            <tr key={rowIndex}>
-              {Array.from({ length: columns }).map((__, columnIndex) => (
-                <td key={columnIndex}>
-                  <span className="fp-skeleton" style={{ width: `${55 + ((rowIndex + columnIndex) % 4) * 10}%` }} />
-                </td>
+    <div role="status" aria-label="Loading rows">
+      <div className="data-table-wrap fp-table-viewport">
+        <table className="data-table fp-table">
+          <tbody>
+            {Array.from({ length: rows }).map((_, rowIndex) => (
+              <tr key={rowIndex}>
+                {Array.from({ length: columns }).map((__, columnIndex) => (
+                  <td key={columnIndex}>
+                    <span className="fp-skeleton" style={{ width: `${55 + ((rowIndex + columnIndex) % 4) * 10}%` }} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* The table is hidden on phones, so the loading state follows the card layout. */}
+      <div className="fp-cards" aria-hidden="true">
+        {Array.from({ length: Math.min(rows, 4) }).map((_, cardIndex) => (
+          <div className="fp-card" key={cardIndex}>
+            <div className="fp-card-head">
+              <span className="fp-skeleton" style={{ width: '45%' }} />
+            </div>
+            <dl>
+              {Array.from({ length: Math.min(columns, 5) }).map((__, fieldIndex) => (
+                <div key={fieldIndex}>
+                  <dt><span className="fp-skeleton" style={{ width: '30%' }} /></dt>
+                  <dd><span className="fp-skeleton" style={{ width: `${45 + ((cardIndex + fieldIndex) % 4) * 10}%` }} /></dd>
+                </div>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            </dl>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -766,6 +786,7 @@ export function FeatureTable<T>({
   const { notify, online } = useFeatures()
   const searchRef = useRef<HTMLInputElement | null>(null)
   const selectAllRef = useRef<HTMLInputElement | null>(null)
+  const optionsRef = useRef<HTMLDetailsElement | null>(null)
   const [detailRow, setDetailRow] = useState<T | null>(null)
 
   const safeRows = useMemo(() => dedupeById(rows, getRowId), [rows, getRowId])
@@ -831,14 +852,37 @@ export function FeatureTable<T>({
 
   useEscape(Boolean(detailRow), () => setDetailRow(null))
 
+  // The Options menu is a native <details>: dismiss it like a popup.
+  useEffect(() => {
+    const node = optionsRef.current
+    if (!node) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (node.open && !node.contains(event.target as Node)) node.open = false
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !node.open) return
+      // A dialog opened on top owns Escape; do not close the menu behind it.
+      if (document.querySelector('.fp-overlay')) return
+      node.open = false
+      node.querySelector('summary')?.focus()
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       const typing = target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
       if (typing) return
       if (event.key === '/') {
+        if (!searchRef.current) return
         event.preventDefault()
-        searchRef.current?.focus()
+        searchRef.current.focus()
       }
     }
     document.addEventListener('keydown', onKeyDown)
@@ -911,47 +955,53 @@ export function FeatureTable<T>({
     <div className="fp-table-section">
       <div className="fp-table-toolbar">
         <div className="fp-toolbar-left">
-          <label className="fp-search">
-            <Search size={14} aria-hidden="true" />
-            <span className="sr-only">Search {caption}</span>
-            <input
-              ref={searchRef}
-              value={table.search}
-              onChange={(event) => changeSearch(event.target.value)}
-              placeholder={`Search ${caption.toLowerCase()}…`}
-              aria-label={`Search ${caption}`}
-            />
-          </label>
-          {getStatus ? (
-            <label className="fp-compact-field">
-              <span className="sr-only">Filter by status</span>
-              <select className="field-input select-input" value={table.status} onChange={(event) => changeStatus(event.target.value)}>
-                <option value="">All statuses</option>
-                {statusOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option.replaceAll('_', ' ')}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {getDate ? (
-            <div className="fp-date-range">
-              <label>
-                <span className="sr-only">From date</span>
-                <input type="date" value={table.from} onChange={(event) => changeDate('from', event.target.value)} aria-label="From date" />
+          {/* With server-side filters on the page above, a second local search
+              and duplicate status/date controls only confuse the scope. */}
+          {!serverPagination ? (
+            <>
+              <label className="fp-search">
+                <Search size={14} aria-hidden="true" />
+                <span className="sr-only">Search {caption}</span>
+                <input
+                  ref={searchRef}
+                  value={table.search}
+                  onChange={(event) => changeSearch(event.target.value)}
+                  placeholder={`Search ${caption.toLowerCase()}…`}
+                  aria-label={`Search ${caption}`}
+                />
               </label>
-              <span aria-hidden="true">–</span>
-              <label>
-                <span className="sr-only">To date</span>
-                <input type="date" value={table.to} onChange={(event) => changeDate('to', event.target.value)} aria-label="To date" />
-              </label>
-            </div>
+              {getStatus ? (
+                <label className="fp-compact-field">
+                  <span className="sr-only">Filter by status</span>
+                  <select className="field-input select-input" value={table.status} onChange={(event) => changeStatus(event.target.value)}>
+                    <option value="">All statuses</option>
+                    {statusOptions.map((option) => (
+                      <option key={option} value={option}>
+                        {option.replaceAll('_', ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {getDate ? (
+                <div className="fp-date-range">
+                  <label>
+                    <span className="sr-only">From date</span>
+                    <input type="date" value={table.from} onChange={(event) => changeDate('from', event.target.value)} aria-label="From date" />
+                  </label>
+                  <span aria-hidden="true">–</span>
+                  <label>
+                    <span className="sr-only">To date</span>
+                    <input type="date" value={table.to} onChange={(event) => changeDate('to', event.target.value)} aria-label="To date" />
+                  </label>
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
         <div className="fp-toolbar-right">
           {toolbar}
-          <details className="fp-menu">
+          <details className="fp-menu" ref={optionsRef}>
             <summary className="btn btn-secondary" aria-label="Column and display options">
               <SlidersHorizontal aria-hidden="true" /> Options
             </summary>
@@ -998,9 +1048,9 @@ export function FeatureTable<T>({
         </div>
       </div>
 
-      {serverPagination ? (
+      {serverPagination && table.sortKey ? (
         <p className="fp-filter-scope" role="note">
-          Search, filters and sorting apply to the records loaded on this page.
+          Column sorting applies to this page. Use the filters above to search every record.
         </p>
       ) : null}
 
@@ -1189,31 +1239,35 @@ export function FeatureTable<T>({
           <div className="pagination">
             <span>
               {serverPagination
-                ? `Showing ${sorted.length.toLocaleString('en-LK')} visible on page ${safePage + 1} of ${pageCount} (${serverPagination.total.toLocaleString('en-LK')} total) ${caption.toLowerCase()}`
+                ? pageCount <= 1
+                  ? `${serverPagination.total.toLocaleString('en-LK')} ${caption.toLowerCase()}`
+                  : `Page ${safePage + 1} of ${pageCount} · ${serverPagination.total.toLocaleString('en-LK')} ${caption.toLowerCase()}`
                 : `Showing ${range.start.toLocaleString('en-LK')}–${range.end.toLocaleString('en-LK')} of ${sorted.length.toLocaleString('en-LK')} ${caption.toLowerCase()}`}
               {!online ? ' · offline copy' : ''}
             </span>
-            <div className="pagination-actions">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => (serverPagination ? serverPagination.onPageChange(safePage - 1) : table.setPage(safePage - 1))}
-                disabled={safePage === 0}
-                aria-label="Previous page"
-              >
-                Previous
-              </button>
-              <span className="pagination-count">{safePage + 1} / {pageCount}</span>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => (serverPagination ? serverPagination.onPageChange(safePage + 1) : table.setPage(safePage + 1))}
-                disabled={safePage + 1 >= pageCount}
-                aria-label="Next page"
-              >
-                Next
-              </button>
-            </div>
+            {pageCount > 1 ? (
+              <div className="pagination-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => (serverPagination ? serverPagination.onPageChange(safePage - 1) : table.setPage(safePage - 1))}
+                  disabled={safePage === 0}
+                  aria-label="Previous page"
+                >
+                  Previous
+                </button>
+                <span className="pagination-count">{safePage + 1} / {pageCount}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => (serverPagination ? serverPagination.onPageChange(safePage + 1) : table.setPage(safePage + 1))}
+                  disabled={safePage + 1 >= pageCount}
+                  aria-label="Next page"
+                >
+                  Next
+                </button>
+              </div>
+            ) : null}
           </div>
           <div className="fp-table-footer">
             <button type="button" className="link-button" onClick={() => exportRows('csv', false)}>

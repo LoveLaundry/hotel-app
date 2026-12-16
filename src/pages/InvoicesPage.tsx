@@ -327,12 +327,16 @@ export function InvoicesPage() {
 
   return (
     <>
-      <PageHeader title="Invoices" subtitle="What has been billed, what is settled" />
-
-      <div className="fp-table-toolbar fp-toolbar-separated">
-        <DataFreshness at={lastUpdated} loading={updating} />
-        <RefreshButton onRefresh={reload} label="Refresh invoices" />
-      </div>
+      <PageHeader
+        title="Invoices"
+        subtitle="What has been billed, what is settled"
+        actions={
+          <>
+            <DataFreshness at={lastUpdated} loading={updating} />
+            <RefreshButton onRefresh={reload} label="Refresh invoices" />
+          </>
+        }
+      />
 
       <ServerFiltersBar
         filters={filters}
@@ -365,7 +369,7 @@ export function InvoicesPage() {
         getStatus={(row) => row.payment_status}
         getDate={(row) => row.created_at}
         searchText={(row) => [row.manual_bill_number, row.quotation_title, row.quotation_id, row.payment_status, row.balance]}
-        detailTitle={(row) => `Invoice ${row.manual_bill_number || row.id.slice(-6)}`}
+        detailTitle={(row) => `Invoice ${row.manual_bill_number || row.quotation_title || row.id.slice(-6)}`}
         renderDetail={(row) => <InvoiceDetailBody id={row.id} />}
         columns={[
           {

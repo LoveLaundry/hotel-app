@@ -1548,7 +1548,7 @@ a {
     padding-inline: 0.9rem;
   }
 
-  .user-meta {
+  .app-user .user-meta {
     display: none;
   }
 
@@ -2937,14 +2937,14 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   gap: 0.8rem;
   align-items: flex-start;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--border-color, #e2e8f0);
+  border: 1px solid var(--border);
   border-radius: 0.9rem;
-  background: #fff;
+  background: var(--surface);
 }
 
 .notification-inbox li > a:hover .notification-inbox__item,
 .notification-inbox li > a:focus-visible .notification-inbox__item {
-  border-color: var(--accent, #4f46e5);
+  border-color: var(--accent);
 }
 
 .notification-inbox__icon {
@@ -2955,7 +2955,7 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   height: 2rem;
   flex: none;
   border-radius: 0.6rem;
-  background: var(--surface-muted, #f1f5f9);
+  background: var(--surface-2);
   color: var(--text-muted);
 }
 
@@ -3001,7 +3001,7 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   gap: 0.6rem;
   margin-top: 1rem;
   padding: 0.9rem 1rem;
-  border: 1px dashed var(--border-color, #cbd5e1);
+  border: 1px dashed var(--border-2);
   border-radius: 0.9rem;
 }
 
@@ -3023,4 +3023,514 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+/* ── Shell refinement: one compact header, no duplicated navigation ───────── */
+.topbar-main {
+  min-height: 56px;
+  padding-block: 0.5rem;
+}
+
+.topbar-heading {
+  font-size: 1.02rem;
+}
+
+.topbar-breadcrumb {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.72rem;
+}
+
+.topbar-breadcrumb > * {
+  min-width: 0;
+}
+
+.topbar-breadcrumb a,
+.topbar-breadcrumb > span[aria-hidden] {
+  flex: 0 0 auto;
+}
+
+.topbar-breadcrumb [aria-current='page'] {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-user {
+  margin-left: 0.1rem;
+}
+
+/* The drawer carries launcher identity and account controls on smaller
+   screens, so the topbar can stay a single compact row. */
+.fp-drawer-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  padding: 0.7rem 0.8rem;
+}
+
+.fp-drawer-profile .user-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fp-drawer-profile .user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fp-drawer-profile .fp-scope-badge {
+  max-width: 8.5rem;
+}
+
+.fp-drawer-field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fp-drawer-field .select-wrap {
+  width: 100%;
+}
+
+.fp-drawer-field .scope-select {
+  width: 100%;
+  max-width: none;
+  min-height: 42px;
+}
+
+.fp-drawer-nav {
+  padding-bottom: 0.5rem;
+}
+
+.fp-drawer-tools {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+
+.fp-drawer-theme {
+  display: flex !important;
+  width: 100%;
+}
+
+.fp-drawer-theme select {
+  flex: 1 1 auto;
+  max-width: none !important;
+  height: 40px !important;
+}
+
+.fp-drawer-actions {
+  margin-top: 0.65rem;
+}
+
+.fp-drawer-actions .btn {
+  width: 100%;
+}
+
+@media (max-width: 1279px) {
+  .topbar-scope {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .topbar-optional,
+  .topbar-laundry,
+  .topbar-theme {
+    display: none !important;
+  }
+
+  .topbar-actions .user-meta {
+    display: none;
+  }
+
+  .topbar-breadcrumb,
+  .topbar-subtitle {
+    display: none;
+  }
+
+  .topbar-main {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+
+  .topbar-title {
+    flex: 1 1 auto !important;
+    min-width: 0;
+  }
+
+  .topbar-actions {
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar-main {
+    gap: 0.4rem;
+    min-height: 52px;
+    padding: 0.4rem 0.9rem;
+  }
+
+  .topbar-heading {
+    font-size: 0.98rem;
+  }
+}
+
+.topbar-title .topbar-heading,
+.topbar-title .topbar-subtitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* These live in the sidebar at desktop widths; the topbar does not need a
+   second copy of the same two icon buttons until there is room to spare. */
+@media (max-width: 1279px) {
+  .topbar-actions .fp-topbar-action.topbar-optional {
+    display: none;
+  }
+}
+
+/* Page header: title block on the left, freshness + refresh on the right. */
+.page-header {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.page-header__body {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.page-header__actions .btn {
+  min-height: 34px;
+}
+
+@media (max-width: 720px) {
+  .page-header__actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+}
+
+/* The About dialog already supplies the frame; the card inside it must not
+   draw a second border and shadow. */
+.about-dialog .about-card {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.about-dialog .about-banner {
+  border-radius: 0;
+}
+
+/* Server filter bar: inline on desktop, tucked behind one toggle on phones. */
+.server-filters {
+  align-items: center;
+}
+
+.server-filters__toggle {
+  display: none;
+}
+
+.server-filters__advanced {
+  display: contents;
+}
+
+.server-filters__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--brand);
+  padding: 0 4px;
+  color: var(--on-dark);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .server-filters {
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .server-filters__search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .server-filters__toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+  }
+
+  .server-filters__advanced {
+    display: none;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    padding: 0.7rem;
+  }
+
+  .server-filters__advanced.is-open {
+    display: flex;
+  }
+
+  .server-filters__advanced .server-filters__field {
+    flex: 1 1 9rem;
+  }
+
+  .server-filters__advanced .server-filters__field .field-input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .server-filters__advanced .server-filters__order {
+    flex: 1 1 100%;
+  }
+
+  /* The icon costs a whole row once the header wraps. */
+  .page-header .page-icon {
+    display: none;
+  }
+
+  .page-header__body {
+    flex-basis: 100%;
+  }
+}
+
+/* Theme picker lives with the other shell preferences in the rail. */
+.sidebar-theme {
+  padding: 0.15rem 0.5rem 0.5rem;
+}
+
+.fp-sidebar-theme {
+  display: flex !important;
+  width: 100%;
+}
+
+.fp-sidebar-theme > span {
+  color: var(--sidebar-text) !important;
+}
+
+.fp-sidebar-theme select {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none !important;
+  height: 34px !important;
+  border-color: var(--sidebar-border) !important;
+  background: var(--sidebar-hover-bg) !important;
+  color: var(--sidebar-text) !important;
+  font-size: 0.72rem !important;
+}
+
+.app-shell.is-sidebar-collapsed .sidebar-theme {
+  display: none;
+}
+
+.btn-danger {
+  border-color: var(--danger-border);
+  background: var(--danger);
+  color: var(--on-dark);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 84%, #000);
+}
+
+/* ── Overview: calmer stats and quick-link tiles ─────────────────────────── */
+.overview-stats {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.9rem;
+}
+
+.overview-stat-link .stat-card {
+  padding: 1rem 1.05rem;
+}
+
+.overview-stat-link .stat-value {
+  font-size: clamp(1.5rem, 2.2vw, 1.75rem);
+}
+
+.overview-quick {
+  margin-top: 1.75rem;
+}
+
+.overview-quick__head h2 {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.overview-quick__grid {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.8rem;
+}
+
+.overview-quick__link {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface-2) 55%, var(--surface)));
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.overview-quick__link:hover {
+  border-color: var(--brand-border);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.overview-quick__link > svg:first-child {
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.overview-quick__link strong {
+  font-size: 0.86rem;
+}
+
+.overview-quick__link small {
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+/* ── Lists: tactile cards and tidy table rhythm ───────────────────────────── */
+.fp-card {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.fp-card:hover {
+  border-color: var(--border-2);
+  box-shadow: var(--shadow-sm);
+}
+
+.fp-card-head {
+  padding-bottom: 0.6rem;
+}
+
+.fp-card dl > div {
+  padding-block: 0.15rem;
+}
+
+.fp-card dt {
+  font-size: 0.72rem;
+}
+
+.fp-card dd {
+  overflow-wrap: anywhere;
+}
+
+.fp-table-viewport {
+  border-radius: var(--radius-lg);
+}
+
+.data-table tbody tr {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .overview-quick__link:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* Keep the footer at the bottom of the viewport on short pages. */
+.app-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+.topbar-actions .fp-icon-button {
+  width: 36px;
+  min-height: 36px;
+}
+
+.topbar-actions .fp-icon-button svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* The left rail already draws an active marker; do not double it. */
+.sidebar-link.is-active {
+  box-shadow: none;
+}
+
+.app-user .user-meta {
+  min-width: 0;
+}
+
+.user-name,
+.user-role {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1279px) {
+  .app-user .fp-last-signin {
+    display: none;
+  }
+}
+
+/* Only while the rail is collapsed to icons does the theme control move to
+   the topbar (the rail cannot show a select at 64px). */
+.topbar-theme-collapsed {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .app-shell.is-sidebar-collapsed .topbar-theme-collapsed {
+    display: inline-flex;
+    align-items: center;
+  }
 }

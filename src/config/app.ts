@@ -42,9 +42,9 @@ export const appConfig = {
     },
     {
       "path": "/deliveries",
-      "label": "Deliveries",
+      "label": "Incoming deliveries",
       "endpoint": "GET /client-portal/deliveries",
-      "blurb": "What came back, when, and what was short."
+      "blurb": "Laundry deliveries received at your property, and what was short."
     },
     {
       "path": "/invoices",

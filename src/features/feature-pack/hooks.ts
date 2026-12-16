@@ -69,6 +69,29 @@ export function useScrolled(threshold = 8): boolean {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/* Overlays can stack (a confirm opened from the feature guide), so the body
+   scroll lock is reference-counted and released only by the last overlay. */
+let bodyScrollLocks = 0
+let bodyOverflowBeforeLock = ''
+
+function lockBodyScroll(): () => void {
+  if (bodyScrollLocks === 0) {
+    bodyOverflowBeforeLock = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+  }
+  bodyScrollLocks += 1
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    bodyScrollLocks -= 1
+    if (bodyScrollLocks === 0) document.body.style.overflow = bodyOverflowBeforeLock
+  }
+}
+
+/* The Escape key belongs to the topmost overlay only. */
+const escapeStack: symbol[] = []
+
 /**
  * Trap Tab inside a drawer/dialog and return focus to the opener on unmount.
  * Works with React 19 refs and does not require a portal implementation.
@@ -80,6 +103,7 @@ export function useFocusTrap<T extends HTMLElement>(active: boolean): RefObject<
     const opener = document.activeElement as HTMLElement | null
     const node = ref.current
     if (!node) return
+    const releaseScroll = lockBodyScroll()
     const first = node.querySelector<HTMLElement>(FOCUSABLE)
     ;(first ?? node).focus()
     const onKeyDown = (event: KeyboardEvent) => {
@@ -104,6 +128,7 @@ export function useFocusTrap<T extends HTMLElement>(active: boolean): RefObject<
     node.addEventListener('keydown', onKeyDown)
     return () => {
       node.removeEventListener('keydown', onKeyDown)
+      releaseScroll()
       opener?.focus?.()
     }
   }, [active])
@@ -115,14 +140,22 @@ export function useEscape(active: boolean, onEscape: () => void): void {
   handler.current = onEscape
   useEffect(() => {
     if (!active) return
+    const token = Symbol('overlay')
+    escapeStack.push(token)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        handler.current()
-      }
+      if (event.key !== 'Escape') return
+      // Only the overlay opened last reacts; Escape must not close a dialog
+      // and the drawer behind it in the same keystroke.
+      if (escapeStack[escapeStack.length - 1] !== token) return
+      event.stopPropagation()
+      handler.current()
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      const index = escapeStack.indexOf(token)
+      if (index >= 0) escapeStack.splice(index, 1)
+    }
   }, [active])
 }
 

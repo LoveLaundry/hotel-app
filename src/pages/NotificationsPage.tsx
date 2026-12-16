@@ -26,7 +26,7 @@ interface Response {
 const TYPE_META: Record<string, { icon: typeof Bell; href?: string; label: string }> = {
   invoice_outstanding: { icon: FileText, href: '/invoices', label: 'Invoice' },
   ready_for_delivery: { icon: PackageCheck, href: '/gate-passes', label: 'Gate pass' },
-  out_for_delivery: { icon: Truck, href: '/deliveries', label: 'Delivery' },
+  out_for_delivery: { icon: Truck, href: '/deliveries', label: 'Incoming delivery' },
 }
 
 function noticeHref(notice: PortalNotice): string | undefined {
@@ -44,13 +44,14 @@ export function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        subtitle="Outstanding invoices, collections ready for delivery and deliveries on the way"
+        subtitle="Outstanding invoices, ready collections and incoming deliveries"
+        actions={
+          <>
+            <DataFreshness at={lastUpdated} loading={updating} />
+            <RefreshButton onRefresh={reload} label="Refresh notifications" />
+          </>
+        }
       />
-
-      <div className="fp-table-toolbar fp-toolbar-separated">
-        <DataFreshness at={lastUpdated} loading={updating} />
-        <RefreshButton onRefresh={reload} label="Refresh notifications" />
-      </div>
 
       <StateBox
         loading={loading}
@@ -58,7 +59,7 @@ export function NotificationsPage() {
         onRetry={reload}
         empty={items.length === 0}
         emptyTitle="Nothing needs your attention right now."
-        emptyDetail="Outstanding invoices, collections ready for delivery and deliveries on the way will appear here."
+        emptyDetail="Outstanding invoices, collections ready for delivery and incoming deliveries will appear here."
       >
         <ul className="notification-inbox" aria-label="Notifications">
           {items.map((notice, index) => {
