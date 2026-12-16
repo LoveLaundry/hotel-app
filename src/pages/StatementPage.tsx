@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Printer } from 'lucide-react'
+import { Download, Printer } from 'lucide-react'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { DataFreshness, RefreshButton } from '../features/feature-pack/components'
+import { csvCell, downloadText, toCsv } from '../features/feature-pack/utils'
 import { PageHeader, Stat, StateBox, StatusChip } from '../ui/kit'
 
 interface StatementInvoice {
@@ -74,6 +75,52 @@ export function StatementPage() {
   const payments = data?.payments ?? []
   const disputes = data?.disputes ?? []
 
+  /** One CSV with the balances, then each section, for accounting. */
+  const exportCsv = () => {
+    if (!data) return
+    const invoices = data.invoices ?? []
+    const payments = data.payments ?? []
+    const disputes = data.disputes ?? []
+    const content = [
+      `Statement of account,${csvCell(data.client_name)},${data.date_from},${data.date_to}`,
+      `Opening balance,${data.opening_balance}`,
+      `Invoiced in period,${data.invoiced_total}`,
+      `Paid in period,${data.paid_total}`,
+      `Closing balance,${data.closing_balance}`,
+      '',
+      'Invoices issued',
+      toCsv(invoices, [
+        { key: 'invoice', label: 'Invoice', value: (row) => row.invoice_no },
+        { key: 'issued', label: 'Issued', value: (row) => row.created_at },
+        { key: 'total', label: 'Total', value: (row) => row.total_amount },
+        { key: 'paid', label: 'Paid', value: (row) => row.total_paid },
+        { key: 'outstanding', label: 'Outstanding', value: (row) => row.total_outstanding },
+        { key: 'payment', label: 'Payment status', value: (row) => row.payment_status },
+      ]),
+      '',
+      'Receipts recorded',
+      toCsv(payments, [
+        { key: 'received', label: 'Received', value: (row) => row.payment_date },
+        { key: 'amount', label: 'Amount', value: (row) => row.amount },
+        { key: 'method', label: 'Method', value: (row) => row.payment_method ?? '' },
+        { key: 'reference', label: 'Reference', value: (row) => row.reference ?? '' },
+        { key: 'bill', label: 'Bill', value: (row) => row.bill_number ?? row.bill_id },
+        { key: 'invoice', label: 'Invoice', value: (row) => row.invoice_no ?? '' },
+      ]),
+      '',
+      'Disputes raised',
+      toCsv(disputes, [
+        { key: 'raised', label: 'Raised', value: (row) => row.created_at },
+        { key: 'against', label: 'Against', value: (row) => row.invoice_no ?? row.manual_bill_number ?? '' },
+        { key: 'reason', label: 'Reason', value: (row) => row.reason },
+        { key: 'amount', label: 'Amount', value: (row) => row.amount ?? '' },
+        { key: 'status', label: 'Status', value: (row) => row.status },
+        { key: 'resolution', label: 'Resolution', value: (row) => row.resolution_note ?? '' },
+      ]),
+    ].join('\n')
+    downloadText(`statement-${data.date_from}-${data.date_to}.csv`, content, 'text/csv;charset=utf-8')
+  }
+
   const setThisMonth = () => {
     setFrom(iso(new Date(today.getFullYear(), today.getMonth(), 1)))
     setTo(iso(today))
@@ -92,6 +139,9 @@ export function StatementPage() {
           <>
             <DataFreshness at={lastUpdated} loading={updating} />
             <RefreshButton onRefresh={reload} label="Refresh statement" />
+            <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={!data}>
+              <Download aria-hidden="true" /> CSV
+            </button>
             <button type="button" className="btn btn-secondary" onClick={() => window.print()} disabled={!data}>
               <Printer aria-hidden="true" /> Print / Save PDF
             </button>
