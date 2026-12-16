@@ -38,7 +38,7 @@ import {
 import { useLocalStorageState, useScrolled } from '../features/feature-pack/hooks'
 import { useQuery } from '../api/hooks'
 import { promptForCameraPermission } from '../features/linens/camera-permission'
-import { associationStatusLabel, friendlyRole, normalizeAssociation, STORAGE_KEYS, type AssociationLike } from '../features/feature-pack/utils'
+import { associationStatusLabel, friendlyRole, normalizeAssociation, rememberPaletteRecent, STORAGE_KEYS, type AssociationLike } from '../features/feature-pack/utils'
 import clsx from 'clsx'
 
 const NAV_ICONS: Record<string, LucideIcon> = {
@@ -187,6 +187,12 @@ export function AppShell() {
   // A route change always dismisses the mobile drawer, even for back/forward.
   useEffect(() => {
     setDrawerOpen(false)
+  }, [location.pathname])
+
+  // Feed the command palette's "Recent" group with every workspace page visit.
+  useEffect(() => {
+    const match = appConfig.nav.find((item) => item.path === location.pathname)
+    if (match) rememberPaletteRecent({ id: `nav:${match.path}`, label: match.label, path: match.path })
   }, [location.pathname])
 
   function safeSignOut() {

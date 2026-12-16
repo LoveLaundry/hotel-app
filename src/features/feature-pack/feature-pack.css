@@ -1210,3 +1210,55 @@ kbd,
 .fp-dialog { animation: fp-pop-in 180ms var(--ease-out) both; }
 .fp-palette { animation: fp-pop-in 160ms var(--ease-out) both; }
 .fp-toast { animation: fp-toast-in 180ms var(--ease-out) both; }
+
+/* Command palette: grouped results, a clear active row, keyboard hints. */
+.fp-palette-results button svg {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+
+.fp-palette-results button.is-active {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.fp-palette-results button.is-active svg {
+  color: var(--brand-text);
+}
+
+.fp-palette-results button small {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fp-palette-group {
+  padding: 0.5rem 0.6rem 0.2rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.fp-palette-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  border-top: 1px solid var(--border);
+  padding: 0.5rem 0.9rem;
+  font-size: 0.68rem;
+  color: var(--text-faint);
+}
+
+.fp-palette-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.fp-palette-footer kbd {
+  font-size: 0.62rem;
+}

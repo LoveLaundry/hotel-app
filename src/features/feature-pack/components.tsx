@@ -1,5 +1,6 @@
 import {
   Component,
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -11,6 +12,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowDown,
   ArrowUp,
+  ArrowUpRight,
   ArrowUpToLine,
   Bell,
   Check,
@@ -25,6 +27,7 @@ import {
   FileJson,
   FileSpreadsheet,
   HelpCircle,
+  History,
   Info,
   Keyboard,
   LoaderCircle,
@@ -59,13 +62,16 @@ import {
   filterRows,
   formatDateTime,
   formatNumber,
+  fuzzyScore,
   pageRange,
   passwordStrength,
+  readPaletteRecents,
   sortRows,
   stepStatus,
   toCsv,
   toJson,
   truncate,
+  type PaletteRecent,
   type SortDirection,
 } from './utils'
 
@@ -485,6 +491,10 @@ export interface PaletteCommand {
   action?: () => void
 }
 
+function paletteOptionId(id: string): string {
+  return `fp-palette-${id.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+}
+
 export function CommandPalette({
   open,
   onClose,
@@ -495,18 +505,63 @@ export function CommandPalette({
   commands: PaletteCommand[]
 }) {
   const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const [recents, setRecents] = useState<PaletteRecent[]>([])
+  const listRef = useRef<HTMLUListElement | null>(null)
   const navigate = useNavigate()
   const trapRef = useFocusTrap<HTMLDivElement>(open)
   useEscape(open, onClose)
+
   useEffect(() => {
-    if (open) setQuery('')
+    if (!open) return
+    setQuery('')
+    setActive(0)
+    setRecents(readPaletteRecents())
   }, [open])
 
   const results = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    const matches = needle ? commands.filter((command) => `${command.label} ${command.hint ?? ''}`.toLowerCase().includes(needle)) : commands
-    return matches.slice(0, 9)
-  }, [commands, query])
+    const needle = query.trim()
+    if (!needle) {
+      const byId = new Map(commands.map((command) => [command.id, command]))
+      const recent = recents
+        .map((entry) => byId.get(entry.id))
+        .filter((command): command is PaletteCommand => Boolean(command))
+      const recentIds = new Set(recent.map((command) => command.id))
+      return [
+        ...recent.map((command) => ({ command, group: 'Recent' })),
+        ...commands
+          .filter((command) => !recentIds.has(command.id))
+          .map((command) => ({ command, group: 'All commands' })),
+      ].slice(0, 14)
+    }
+    return commands
+      .map((command) => {
+        const label = fuzzyScore(needle, command.label)
+        const hint = command.hint ? fuzzyScore(needle, command.hint) : null
+        const score = Math.max(label ?? Number.NEGATIVE_INFINITY, hint === null ? Number.NEGATIVE_INFINITY : hint - 4)
+        return { command, score }
+      })
+      .filter((item) => Number.isFinite(item.score))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 9)
+      .map((item) => ({ command: item.command, group: 'Matches' }))
+  }, [commands, query, recents])
+
+  // Keep the highlight inside the list as it shrinks, and scroll it into view.
+  useEffect(() => {
+    setActive((current) => Math.min(current, Math.max(results.length - 1, 0)))
+  }, [results])
+
+  useEffect(() => {
+    if (!open) return
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [active, open])
+
+  function run(command: PaletteCommand) {
+    if (command.path) navigate(command.path)
+    else command.action?.()
+    onClose()
+  }
 
   if (!open) return null
   return (
@@ -517,39 +572,69 @@ export function CommandPalette({
           <input
             autoFocus
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActive(0)
+            }}
             onKeyDown={(event) => {
-              if (event.key !== 'Enter') return
-              const first = results[0]
-              if (!first) return
-              if (first.path) navigate(first.path)
-              else first.action?.()
-              onClose()
+              if (event.key === 'ArrowDown') {
+                event.preventDefault()
+                setActive((current) => Math.min(current + 1, results.length - 1))
+              } else if (event.key === 'ArrowUp') {
+                event.preventDefault()
+                setActive((current) => Math.max(current - 1, 0))
+              } else if (event.key === 'Enter') {
+                event.preventDefault()
+                const item = results[active]
+                if (item) run(item.command)
+              }
             }}
             placeholder="Search pages and actions…"
             aria-label="Search pages and actions"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="fp-palette-list"
+            aria-activedescendant={results[active] ? paletteOptionId(results[active].command.id) : undefined}
           />
           <kbd>Esc</kbd>
         </div>
-        <ul className="fp-palette-results">
-          {results.length === 0 ? <li className="fp-palette-empty">No commands match that search.</li> : null}
-          {results.map((command) => (
-            <li key={command.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  if (command.path) navigate(command.path)
-                  else command.action?.()
-                  onClose()
-                }}
-              >
-                <Command size={14} aria-hidden="true" />
-                <span>{command.label}</span>
-                {command.hint ? <small>{command.hint}</small> : null}
-              </button>
-            </li>
-          ))}
+        <ul className="fp-palette-results" id="fp-palette-list" role="listbox" aria-label="Commands" ref={listRef}>
+          {results.length === 0 ? (
+            <li className="fp-palette-empty">No commands match that search.</li>
+          ) : null}
+          {results.map(({ command, group }, index) => {
+            const Icon = group === 'Recent' ? History : command.path ? ArrowUpRight : Command
+            return (
+              <Fragment key={command.id}>
+                {index === 0 || results[index - 1].group !== group ? (
+                  <li className="fp-palette-group" role="presentation">
+                    {group}
+                  </li>
+                ) : null}
+                <li role="presentation">
+                  <button
+                    id={paletteOptionId(command.id)}
+                    type="button"
+                    role="option"
+                    aria-selected={index === active}
+                    className={index === active ? 'is-active' : undefined}
+                    onMouseEnter={() => setActive(index)}
+                    onClick={() => run(command)}
+                  >
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{command.label}</span>
+                    {command.hint ? <small>{command.hint}</small> : null}
+                  </button>
+                </li>
+              </Fragment>
+            )
+          })}
         </ul>
+        <div className="fp-palette-footer" aria-hidden="true">
+          <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+          <span><kbd>↵</kbd> open</span>
+          <span><kbd>esc</kbd> close</span>
+        </div>
       </div>
     </div>
   )
@@ -1345,7 +1430,7 @@ export function portalCommands(onRefresh: () => void, onExit: () => void): Palet
   const commands: PaletteCommand[] = appConfig.nav.map((item) => ({
     id: `nav:${item.path}`,
     label: item.label,
-    hint: item.endpoint,
+    hint: item.blurb,
     path: item.path,
   }))
   commands.push(

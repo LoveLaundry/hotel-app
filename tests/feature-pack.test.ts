@@ -14,6 +14,7 @@ import {
   filterRows,
   formatMoney,
   formatNumber,
+  fuzzyScore,
   guardResponseSize,
   isSafePortalPath,
   normalizeAssociation,
@@ -158,4 +159,19 @@ test('form helpers reject empty credentials and score weak passwords', () => {
   assert.equal(passwordStrength('CorrectHorseBattery123!').tone, 'strong')
   assert.equal(stepStatus(1, 1), 'current')
   assert.equal(stepStatus(0, 1), 'done')
+})
+
+test('fuzzy command matching finds subsequences and rejects misses', () => {
+  // Subsequence, not substring: "gp" should reach "Gate passes".
+  assert.notEqual(fuzzyScore('gp', 'Gate passes'), null)
+  assert.notEqual(fuzzyScore('inv', 'Invoices'), null)
+  assert.equal(fuzzyScore('xyz', 'Invoices'), null)
+  // A word-start hit outranks a mid-word hit.
+  const wordStart = fuzzyScore('pass', 'Gate passes')
+  const midWord = fuzzyScore('pass', 'Compass')
+  assert.notEqual(wordStart, null)
+  assert.notEqual(midWord, null)
+  assert.ok((wordStart ?? 0) > (midWord ?? 0))
+  // An empty query matches everything with a neutral score.
+  assert.equal(fuzzyScore('   ', 'Anything'), 0)
 })

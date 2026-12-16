@@ -42,6 +42,7 @@ export const STORAGE_KEYS = {
   reducedMotion: 'll_hotel_reduced_motion',
   notifications: 'll_hotel_notifications',
   draftPrefix: 'll_hotel_draft_',
+  paletteRecent: 'll_hotel_palette_recent',
 } as const
 
 /* ── Storage ─────────────────────────────────────────────────────────────── */
@@ -75,6 +76,68 @@ export function removeKey(key: string): void {
   } catch {
     /* See writeJson. */
   }
+}
+
+/* ── Command palette ─────────────────────────────────────────────────────── */
+
+export interface PaletteRecent {
+  id: string
+  label: string
+  path?: string
+  at: number
+}
+
+/** Most recently opened pages, newest first (max 5). */
+export function readPaletteRecents(): PaletteRecent[] {
+  const stored = readJson<unknown>(STORAGE_KEYS.paletteRecent, [])
+  if (!Array.isArray(stored)) return []
+  return stored
+    .filter(
+      (item): item is PaletteRecent =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as PaletteRecent).id === 'string' &&
+        typeof (item as PaletteRecent).label === 'string',
+    )
+    .slice(0, 5)
+}
+
+export function rememberPaletteRecent(entry: Omit<PaletteRecent, 'at'>): void {
+  const next = [
+    { ...entry, at: Date.now() },
+    ...readPaletteRecents().filter((item) => item.id !== entry.id),
+  ].slice(0, 5)
+  writeJson(STORAGE_KEYS.paletteRecent, next)
+}
+
+/**
+ * Subsequence match with a quality score for the command palette.
+ *
+ * Every query character must appear in order, so "gp" finds "Gate passes".
+ * Consecutive characters and matches at word starts score higher, gaps and
+ * longer targets score lower; `null` means no match at all.
+ */
+export function fuzzyScore(needle: string, haystack: string): number | null {
+  const query = needle.trim().toLowerCase()
+  if (!query) return 0
+  const target = haystack.toLowerCase()
+  let score = 0
+  let cursor = 0
+  let streak = 0
+  for (const char of query) {
+    if (char === ' ') {
+      streak = 0
+      continue
+    }
+    const index = target.indexOf(char, cursor)
+    if (index === -1) return null
+    streak = index === cursor ? streak + 1 : 1
+    score += 10 + streak * 4
+    if (index === 0 || /[\s/\-_.]/.test(target[index - 1])) score += 8
+    score -= Math.min(index - cursor, 12) * 0.5
+    cursor = index + 1
+  }
+  return score - target.length * 0.1
 }
 
 /* ── Normalisation ───────────────────────────────────────────────────────── */
