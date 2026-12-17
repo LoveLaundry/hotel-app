@@ -12,6 +12,7 @@ import { TagCameraScanner } from '../components/TagCameraScanner'
 import { LiveTag } from '../components/LiveTag'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { parseLinenTag } from '../features/linens/tag-parser'
+import { MovementHistory } from '../features/linens/components/movement-history'
 import {
   actionLabel,
   CUSTODY_META,
@@ -20,7 +21,6 @@ import {
   type Linen,
   type LinenEvent,
 } from '../features/linens/model'
-import { formatDateTime } from '../features/feature-pack/utils'
 import { Notice, PageHeader, Panel, StatusChip } from '../ui/kit'
 
 interface LinenResponse {
@@ -59,7 +59,6 @@ export function LinensPage() {
   const [rawTag, setRawTag] = useState('')
   const [selected, setSelected] = useState<Linen | null>(null)
   const [events, setEvents] = useState<LinenEvent[]>([])
-  const [historyFilter, setHistoryFilter] = useState<'all' | 'handover'>('all')
   const [notes, setNotes] = useState('')
   const [tagBusy, setTagBusy] = useState(false)
   const [actionBusy, setActionBusy] = useState<HotelAction | null>(null)
@@ -102,12 +101,6 @@ export function LinensPage() {
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
   )
-  const handovers = useMemo(
-    () => events.filter((event) => custodyOf(event.from_status) !== custodyOf(event.to_status)),
-    [events],
-  )
-  const shownEvents = historyFilter === 'handover' ? handovers : events
-
   const selectTag = useCallback(async (value: string) => {
     const code = parseLinenTag(value)
     if (!code) {
@@ -425,59 +418,7 @@ export function LinensPage() {
               <h3 id="linen-history-title">Movement history</h3>
               <span>{events.length} recent event{events.length === 1 ? '' : 's'}</span>
             </div>
-            <div className="fp-chip-row" role="group" aria-label="Movement history filter">
-              <button
-                type="button"
-                className={`fp-chip-toggle${historyFilter === 'all' ? ' is-active' : ''}`}
-                aria-pressed={historyFilter === 'all'}
-                onClick={() => setHistoryFilter('all')}
-              >
-                All events {events.length}
-              </button>
-              <button
-                type="button"
-                className={`fp-chip-toggle${historyFilter === 'handover' ? ' is-active' : ''}`}
-                aria-pressed={historyFilter === 'handover'}
-                onClick={() => setHistoryFilter('handover')}
-              >
-                Handovers only {handovers.length}
-              </button>
-            </div>
-            {shownEvents.length ? (
-              <ol className="linen-history__list">
-                {shownEvents.map((event) => (
-                  <li key={event.id}>
-                    <span className="linen-history__marker" aria-hidden="true" />
-                    <div className="linen-history__event">
-                      <div><strong>{actionLabel(event.action)}</strong><time>{formatDateTime(event.timestamp)}</time></div>
-                      <p className="linen-history__flow">
-  <StatusChip status={event.from_status || 'Unknown'} />
-  <span aria-hidden="true">→</span>
-  <StatusChip status={event.to_status} />
-  {custodyOf(event.from_status) !== custodyOf(event.to_status) ? (
-    <span className="chip chip-warning">Handover</span>
-  ) : null}
-</p>
-                      {event.user || event.actor_side ? (
-                        <small className="linen-history__actor">
-                          {event.actor_side ? (
-                            <span className={`chip ${String(event.actor_side).toUpperCase() === 'HOTEL' ? 'chip-positive' : 'chip-warning'}`}>
-                              {event.actor_side}
-                            </span>
-                          ) : null}
-                          {event.user}
-                        </small>
-                      ) : null}
-                      {event.notes ? <small>{event.notes}</small> : null}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : historyFilter === 'handover' ? (
-              <p className="linen-history__empty">No custody handovers recorded for this tag.</p>
-            ) : (
-              <p className="linen-history__empty">No movement events have been recorded for this tag.</p>
-            )}
+            <MovementHistory events={events} />
           </section>
         ) : null}
       </Panel>

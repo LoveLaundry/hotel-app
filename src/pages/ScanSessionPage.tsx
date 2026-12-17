@@ -18,12 +18,12 @@ import { Drawer } from '../features/feature-pack/components'
 import { useFeatures } from '../features/feature-pack/context'
 import { formatDate, formatDateTime, formatNumber } from '../features/feature-pack/utils'
 import {
-  actionLabel,
   CUSTODY_META,
   custodyOf,
   type Linen,
   type LinenEvent,
 } from '../features/linens/model'
+import { MovementHistory } from '../features/linens/components/movement-history'
 import { useCameraBlocker } from '../features/linens/use-camera-access'
 import {
   canSubmit,
@@ -768,35 +768,7 @@ export function ScanSessionPage() {
                 <h3 id="scan-detail-history-title">Movement history</h3>
                 <span>{detail.events.length} recent event{detail.events.length === 1 ? '' : 's'}</span>
               </div>
-              {detail.events.length ? (
-                <ol className="linen-history__list">
-                  {detail.events.map((event) => (
-                    <li key={event.id}>
-                      <span className="linen-history__marker" aria-hidden="true" />
-                      <div className="linen-history__event">
-                        <div>
-                          <strong>{actionLabel(event.action)}</strong>
-                          <time>{formatDateTime(event.timestamp)}</time>
-                        </div>
-                        <p className="linen-history__flow">
-  <StatusChip status={event.from_status || 'Unknown'} />
-  <span aria-hidden="true">→</span>
-  <StatusChip status={event.to_status} />
-  {custodyOf(event.from_status) !== custodyOf(event.to_status) ? (
-    <span className="chip chip-warning">Handover</span>
-  ) : null}
-</p>
-                        {event.user || event.actor_side ? (
-                          <small>{[event.user, event.actor_side].filter(Boolean).join(' / ')}</small>
-                        ) : null}
-                        {event.notes ? <small>{event.notes}</small> : null}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="linen-history__empty">No movement events have been recorded for this tag.</p>
-              )}
+              <MovementHistory events={detail.events} />
             </section>
           </>
         )}
