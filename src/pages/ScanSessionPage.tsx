@@ -21,7 +21,6 @@ import {
   actionLabel,
   CUSTODY_META,
   custodyOf,
-  statusLabel,
   type Linen,
   type LinenEvent,
 } from '../features/linens/model'
@@ -779,10 +778,14 @@ export function ScanSessionPage() {
                           <strong>{actionLabel(event.action)}</strong>
                           <time>{formatDateTime(event.timestamp)}</time>
                         </div>
-                        <p>
-                          {statusLabel(event.from_status || 'Unknown')} <span>to</span>{' '}
-                          {statusLabel(event.to_status)}
-                        </p>
+                        <p className="linen-history__flow">
+  <StatusChip status={event.from_status || 'Unknown'} />
+  <span aria-hidden="true">→</span>
+  <StatusChip status={event.to_status} />
+  {custodyOf(event.from_status) !== custodyOf(event.to_status) ? (
+    <span className="chip chip-warning">Handover</span>
+  ) : null}
+</p>
                         {event.user || event.actor_side ? (
                           <small>{[event.user, event.actor_side].filter(Boolean).join(' / ')}</small>
                         ) : null}

@@ -4882,3 +4882,11 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
     min-width: 0;
   }
 }
+
+/* A status change plus an explicit marker when custody changed hands. */
+.linen-history__flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}

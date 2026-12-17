@@ -17,7 +17,6 @@ import {
   CUSTODY_META,
   custodyOf,
   LINEN_STATUS_OPTIONS,
-  statusLabel,
   type Linen,
   type LinenEvent,
 } from '../features/linens/model'
@@ -401,7 +400,14 @@ export function LinensPage() {
                     <span className="linen-history__marker" aria-hidden="true" />
                     <div className="linen-history__event">
                       <div><strong>{actionLabel(event.action)}</strong><time>{formatDateTime(event.timestamp)}</time></div>
-                      <p>{statusLabel(event.from_status || 'Unknown')} <span>to</span> {statusLabel(event.to_status)}</p>
+                      <p className="linen-history__flow">
+  <StatusChip status={event.from_status || 'Unknown'} />
+  <span aria-hidden="true">→</span>
+  <StatusChip status={event.to_status} />
+  {custodyOf(event.from_status) !== custodyOf(event.to_status) ? (
+    <span className="chip chip-warning">Handover</span>
+  ) : null}
+</p>
                       {event.user || event.actor_side ? (
                         <small className="linen-history__actor">
                           {event.actor_side ? (
