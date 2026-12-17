@@ -67,3 +67,34 @@ export function statusLabel(status: string): string {
   return LINEN_STATUS_OPTIONS.find((option) => option.value === status)?.label
     ?? status.replaceAll('_', ' ').toLowerCase().replace(/^./, (char) => char.toUpperCase())
 }
+
+
+/** Who physically holds a linen right now, derived from its status. */
+export type LinenCustody = 'hotel' | 'laundry' | 'exception' | 'retired' | 'unknown'
+
+const CUSTODY_BY_STATUS: Record<string, LinenCustody> = {
+  IN_STOCK: 'hotel',
+  AT_CLIENT: 'hotel',
+  COLLECTED: 'laundry',
+  AT_LAUNDRY: 'laundry',
+  WASHING: 'laundry',
+  DRYING: 'laundry',
+  PRESSING: 'laundry',
+  READY: 'laundry',
+  DELIVERED: 'laundry',
+  MISSING: 'exception',
+  DAMAGED: 'exception',
+  RETIRED: 'retired',
+}
+
+export function custodyOf(status?: string | null): LinenCustody {
+  return CUSTODY_BY_STATUS[(status || '').toUpperCase()] ?? 'unknown'
+}
+
+export const CUSTODY_META: Record<LinenCustody, { label: string; tone: string }> = {
+  hotel: { label: 'With hotel', tone: 'chip chip-positive' },
+  laundry: { label: 'With laundry', tone: 'chip chip-warning' },
+  exception: { label: 'Exception', tone: 'chip chip-danger' },
+  retired: { label: 'Retired', tone: 'chip' },
+  unknown: { label: 'Unknown', tone: 'chip' },
+}

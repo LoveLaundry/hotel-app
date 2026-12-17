@@ -14,6 +14,8 @@ import { ServerFiltersBar, serverListParams, useServerFilters } from '../compone
 import { parseLinenTag } from '../features/linens/tag-parser'
 import {
   actionLabel,
+  CUSTODY_META,
+  custodyOf,
   LINEN_STATUS_OPTIONS,
   statusLabel,
   type Linen,
@@ -209,6 +211,16 @@ export function LinensPage() {
       sortValue: (row: Linen) => row.status || '',
     },
     {
+      key: 'custody',
+      label: 'Custody',
+      render: (row: Linen) => {
+        const meta = CUSTODY_META[custodyOf(row.status)]
+        return <span className={meta.tone}>{meta.label}</span>
+      },
+      exportValue: (row: Linen) => custodyOf(row.status),
+      sortValue: (row: Linen) => custodyOf(row.status),
+    },
+    {
       key: 'last-scanned',
       label: 'Last scan',
       render: (row: Linen) => formatDate(row.last_scanned_date),
@@ -315,7 +327,12 @@ export function LinensPage() {
                     <span className="linen-tag-card__eyebrow">Verified linen tag</span>
                     <h3>{selected.linen_id}</h3>
                   </div>
-                  <StatusChip status={selected.status || 'Unknown'} />
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <span className={CUSTODY_META[custodyOf(selected.status)].tone}>
+                      {CUSTODY_META[custodyOf(selected.status)].label}
+                    </span>
+                    <StatusChip status={selected.status || 'Unknown'} />
+                  </div>
                 </div>
                 <LiveTag linenId={selected.linen_id} compact />
                 <dl className="linen-tag-card__details">
@@ -386,7 +403,14 @@ export function LinensPage() {
                       <div><strong>{actionLabel(event.action)}</strong><time>{formatDateTime(event.timestamp)}</time></div>
                       <p>{statusLabel(event.from_status || 'Unknown')} <span>to</span> {statusLabel(event.to_status)}</p>
                       {event.user || event.actor_side ? (
-                        <small>{[event.user, event.actor_side].filter(Boolean).join(' / ')}</small>
+                        <small className="linen-history__actor">
+                          {event.actor_side ? (
+                            <span className={`chip ${String(event.actor_side).toUpperCase() === 'HOTEL' ? 'chip-positive' : 'chip-warning'}`}>
+                              {event.actor_side}
+                            </span>
+                          ) : null}
+                          {event.user}
+                        </small>
                       ) : null}
                       {event.notes ? <small>{event.notes}</small> : null}
                     </div>

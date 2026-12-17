@@ -19,6 +19,8 @@ import { useFeatures } from '../features/feature-pack/context'
 import { formatDate, formatDateTime, formatNumber } from '../features/feature-pack/utils'
 import {
   actionLabel,
+  CUSTODY_META,
+  custodyOf,
   statusLabel,
   type Linen,
   type LinenEvent,
@@ -623,6 +625,17 @@ export function ScanSessionPage() {
                         {entryMeta(entry) ? <small>{entryMeta(entry)}</small> : null}
                       </div>
                       {entry.linen?.status ? <StatusChip status={entry.linen.status} /> : null}
+                      {entry.linen?.status ? (
+                        <span className={CUSTODY_META[custodyOf(entry.linen.status)].tone}>
+                          {CUSTODY_META[custodyOf(entry.linen.status)].label}
+                        </span>
+                      ) : null}
+                      {entry.linen?.status && session.mode === 'outbound' && custodyOf(entry.linen.status) === 'laundry' ? (
+                        <span className="chip chip-warning" title="This piece is already with the laundry">Already with laundry</span>
+                      ) : null}
+                      {entry.linen?.status && session.mode === 'inbound' && custodyOf(entry.linen.status) === 'hotel' ? (
+                        <span className="chip chip-warning" title="This piece is already at the hotel">Already at hotel</span>
+                      ) : null}
                       <span className={`scan-chip ${state.className}`}>{state.label}</span>
                       {entry.message ? <p className="scan-row__message">{entry.message}</p> : null}
                     </div>
@@ -724,7 +737,12 @@ export function ScanSessionPage() {
                     <span className="linen-tag-card__eyebrow">Scanned QR</span>
                     <h3>{detailLinen.linen_id}</h3>
                   </div>
-                  <StatusChip status={detailLinen.status || 'Unknown'} />
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <span className={CUSTODY_META[custodyOf(detailLinen.status)].tone}>
+                      {CUSTODY_META[custodyOf(detailLinen.status)].label}
+                    </span>
+                    <StatusChip status={detailLinen.status || 'Unknown'} />
+                  </div>
                 </div>
 
                 <LiveTag linenId={detailLinen.linen_id} compact />
