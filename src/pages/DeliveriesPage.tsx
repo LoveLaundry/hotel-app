@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { formatDate, useQuery } from '../api/hooks'
 import { aggregateNestedItems, formatNumber, normalizeItems, pieces } from '../features/feature-pack/utils'
 import {
@@ -58,7 +59,8 @@ const SORT_OPTIONS = [
 export function DeliveriesPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const [searchParams] = useSearchParams()
+  const { filters, settled, set: setFilter, isActive } = useServerFilters({ q: searchParams.get('q') ?? '' })
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
     setPage(0)
