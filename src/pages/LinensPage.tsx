@@ -50,6 +50,7 @@ function primaryActionFor(status?: string | null): HotelAction | null {
 export function LinensPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
+  const [custodyFilter, setCustodyFilter] = useState<'all' | 'hotel' | 'laundry' | 'exception'>('all')
   const { filters, settled, set: setFilter, isActive } = useServerFilters()
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
@@ -65,13 +66,15 @@ export function LinensPage() {
   const [feedback, setFeedback] = useState<string | null>(null)
 
   const params = useMemo(
-    () =>
-      serverListParams(
+    () => ({
+      ...serverListParams(
         settled,
         { skip: page * pageSize, limit: pageSize },
         { searchParam: 'search', dates: false, sort: false },
       ),
-    [settled, page, pageSize],
+      ...(custodyFilter === 'all' ? {} : { custody: custodyFilter }),
+    }),
+    [settled, page, pageSize, custodyFilter],
   )
   const {
     data,
@@ -248,6 +251,29 @@ export function LinensPage() {
         showDates={false}
         showSort={false}
       />
+      <div className="fp-chip-row" role="group" aria-label="Custody filter">
+        {(
+          [
+            ['all', 'All custody'],
+            ['hotel', 'With hotel'],
+            ['laundry', 'With laundry'],
+            ['exception', 'Exception'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={`fp-chip-toggle${custodyFilter === value ? ' is-active' : ''}`}
+            aria-pressed={custodyFilter === value}
+            onClick={() => {
+              setCustodyFilter(value)
+              setPage(0)
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {isActive ? (
         <p className="fp-filter-scope" role="note">
           Filters are applied by the server across all records, not just this page.
