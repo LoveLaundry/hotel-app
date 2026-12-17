@@ -481,6 +481,7 @@ export function LinensPage() {
             <LiveTag linenId={row.linen_id} compact />
             <div className="fp-detail-grid">
             <div><span>Tag</span><strong>{row.linen_id}</strong></div>
+            <div><span>Custody</span><strong>{CUSTODY_META[custodyOf(row.status)].label}</strong></div>
             <div><span>Item</span><strong>{row.item_type || row.category || '-'}</strong></div>
             <div><span>Description</span><strong>{row.description || '-'}</strong></div>
             <div><span>Condition</span><strong>{row.condition || '-'}</strong></div>
