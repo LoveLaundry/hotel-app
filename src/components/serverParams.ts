@@ -74,12 +74,21 @@ export function invoicedParam(value: InvoicedFilter): { invoiced?: 'true' | 'fal
 }
 
 /**
+ * Whether any server filter or page-local chip filter is narrowing a list.
+ * Chips (invoice state, linen custody, …) live outside ServerFilters, so
+ * each page passes whether its own chips are active.
+ */
+export function listFiltersActive(serverFiltersActive: boolean, ...pageFilters: boolean[]): boolean {
+  return serverFiltersActive || pageFilters.some(Boolean)
+}
+
+/**
  * The invoice-state chips narrow the bills list too, but live outside
  * ServerFilters. They count when deciding whether an empty list means
  * "nothing recorded" or "nothing matched".
  */
 export function billFiltersActive(serverFiltersActive: boolean, invoiced: InvoicedFilter): boolean {
-  return serverFiltersActive || invoiced !== 'all'
+  return listFiltersActive(serverFiltersActive, invoiced !== 'all')
 }
 
 /**

@@ -6,7 +6,7 @@ import { dataApi, idempotentWrite } from '../api/client'
 import { isInvoiceOverdue, type Invoice, type InvoiceDetail, type InvoiceDispute } from '../api/invoice-types'
 import { formatNumber } from '../features/feature-pack/utils'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
-import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
+import { ServerFiltersBar, emptyListCopy, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { Notice, PageHeader, StateBox, StatusChip } from '../ui/kit'
 
 /**
@@ -320,11 +320,15 @@ export function InvoicesPage() {
   const [searchParams] = useSearchParams()
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const { filters, settled, set: setFilter, isActive } = useServerFilters({
+  const { filters, settled, set: setFilter, reset, isActive } = useServerFilters({
     q: searchParams.get('q') ?? '',
   })
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
+    setPage(0)
+  }
+  const clearFilters = () => {
+    reset()
     setPage(0)
   }
   const params = useMemo(
@@ -353,6 +357,17 @@ export function InvoicesPage() {
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
   )
+  const empty = emptyListCopy({
+    filtersActive: isActive,
+    empty: {
+      title: 'No invoices yet',
+      detail: 'Invoices appear here once your laundry groups bills into one.',
+    },
+    filtered: {
+      title: 'No invoices match these filters',
+      detail: 'Clear or widen the search and payment status to see more invoices.',
+    },
+  })
 
   return (
     <>
@@ -376,7 +391,10 @@ export function InvoicesPage() {
       />
       {isActive ? (
         <p className="fp-filter-scope" role="note">
-          Filters are applied by the server across all records, not just this page.
+          Filters are applied by the server across all records, not just this page.{' '}
+          <button type="button" className="link-button" onClick={clearFilters}>
+            Clear filters
+          </button>
         </p>
       ) : null}
 
@@ -409,8 +427,8 @@ export function InvoicesPage() {
         searchText={(row) => [row.invoice_no, row.status, row.created_at, row.notes]}
         detailTitle={(row) => `Invoice ${row.invoice_no}`}
         renderDetail={(row) => <InvoiceDetailBody id={row.id} />}
-        emptyTitle="No invoices yet"
-        emptyDetail="Invoices appear here once your laundry groups bills into one."
+        emptyTitle={empty.title}
+        emptyDetail={empty.detail}
         columns={[
           {
             key: 'number',

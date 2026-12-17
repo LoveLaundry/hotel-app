@@ -6,6 +6,7 @@ import {
   billFiltersActive,
   emptyListCopy,
   invoicedParam,
+  listFiltersActive,
   serverListParams,
 } from '../src/components/serverParams'
 
@@ -84,4 +85,15 @@ test('the invoice-state chip is a server filter and reaches the bills query', ()
     emptyListCopy({ filtersActive: billFiltersActive(false, 'invoiced'), empty, filtered: noMatch }),
     noMatch,
   )
+})
+
+test('page-local chip filters count as active filters', () => {
+  assert.equal(listFiltersActive(false), false)
+  assert.equal(listFiltersActive(false, false), false)
+  assert.equal(listFiltersActive(false, true), true)
+  assert.equal(listFiltersActive(true, false), true)
+
+  // Linen custody chip: chip-only is still a filtered list.
+  const custody = 'laundry'
+  assert.equal(listFiltersActive(false, custody !== 'all'), true)
 })

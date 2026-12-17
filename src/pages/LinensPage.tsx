@@ -11,6 +11,7 @@ import {
 import { TagCameraScanner } from '../components/TagCameraScanner'
 import { LiveTag } from '../components/LiveTag'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
+import { emptyListCopy, listFiltersActive } from '../components/serverParams'
 import { parseLinenTag } from '../features/linens/tag-parser'
 import { formatDateTime } from '../features/feature-pack/utils'
 import { MovementHistory } from '../features/linens/components/movement-history'
@@ -52,9 +53,15 @@ export function LinensPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
   const [custodyFilter, setCustodyFilter] = useState<'all' | 'hotel' | 'laundry' | 'exception'>('all')
-  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const { filters, settled, set: setFilter, reset, isActive } = useServerFilters()
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
+    setPage(0)
+  }
+  const filtersActive = listFiltersActive(isActive, custodyFilter !== 'all')
+  const clearFilters = () => {
+    reset()
+    setCustodyFilter('all')
     setPage(0)
   }
   const [rawTag, setRawTag] = useState('')
@@ -102,6 +109,17 @@ export function LinensPage() {
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
   )
+  const empty = emptyListCopy({
+    filtersActive,
+    empty: {
+      title: 'No linen tags are available',
+      detail: 'Tags assigned to this hotel will appear here.',
+    },
+    filtered: {
+      title: 'No linen tags match these filters',
+      detail: 'Clear or widen the search, status and custody filters to see more tags.',
+    },
+  })
   const custodyTrail = useMemo(() => {
     let out = 0
     let back = 0
@@ -298,9 +316,12 @@ export function LinensPage() {
           </button>
         ))}
       </div>
-      {isActive ? (
+      {filtersActive ? (
         <p className="fp-filter-scope" role="note">
-          Filters are applied by the server across all records, not just this page.
+          Filters are applied by the server across all records, not just this page.{' '}
+          <button type="button" className="link-button" onClick={clearFilters}>
+            Clear filters
+          </button>
         </p>
       ) : null}
 
@@ -496,8 +517,8 @@ export function LinensPage() {
             </div>
           </>
         )}
-        emptyTitle="No linen tags are available"
-        emptyDetail="Tags assigned to this hotel will appear here."
+        emptyTitle={empty.title}
+        emptyDetail={empty.detail}
       />
     </>
   )
