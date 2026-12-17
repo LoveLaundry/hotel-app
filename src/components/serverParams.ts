@@ -65,6 +65,23 @@ export function serverListParams(
   return params
 }
 
+export type InvoicedFilter = 'all' | 'invoiced' | 'uninvoiced'
+
+/** `invoiced` query param for GET /client-portal/bills; `all` sends nothing. */
+export function invoicedParam(value: InvoicedFilter): { invoiced?: 'true' | 'false' } {
+  if (value === 'all') return {}
+  return { invoiced: value === 'invoiced' ? 'true' : 'false' }
+}
+
+/**
+ * The invoice-state chips narrow the bills list too, but live outside
+ * ServerFilters. They count when deciding whether an empty list means
+ * "nothing recorded" or "nothing matched".
+ */
+export function billFiltersActive(serverFiltersActive: boolean, invoiced: InvoicedFilter): boolean {
+  return serverFiltersActive || invoiced !== 'all'
+}
+
 /**
  * Copy for an empty list. When a filter is active the list is not empty
  * because there is no data, only because nothing matched: the unfiltered

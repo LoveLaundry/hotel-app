@@ -13,6 +13,7 @@ import {
   TruncatedText,
 } from '../features/feature-pack/components'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
+import { billFiltersActive, emptyListCopy, invoicedParam, type InvoicedFilter } from '../components/serverParams'
 import { Notice, PageHeader, StateBox, StatusChip } from '../ui/kit'
 
 function DetailRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -265,21 +266,27 @@ export function BillsPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
   const [searchParams] = useSearchParams()
-  const [invoicedFilter, setInvoicedFilter] = useState<'all' | 'invoiced' | 'uninvoiced'>(() => {
+  const [invoicedFilter, setInvoicedFilter] = useState<InvoicedFilter>(() => {
     const value = searchParams.get('invoiced')
     return value === 'true' ? 'invoiced' : value === 'false' ? 'uninvoiced' : 'all'
   })
-  const { filters, settled, set: setFilter, isActive } = useServerFilters({
+  const { filters, settled, set: setFilter, reset, isActive } = useServerFilters({
     q: searchParams.get('q') ?? '',
   })
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
     setPage(0)
   }
+  const filtersActive = billFiltersActive(isActive, invoicedFilter)
+  const clearFilters = () => {
+    reset()
+    setInvoicedFilter('all')
+    setPage(0)
+  }
   const params = useMemo(
     () => ({
       ...serverListParams(settled, { skip: page * pageSize, limit: pageSize }, { statusParam: 'payment_status' }),
-      ...(invoicedFilter === 'all' ? {} : { invoiced: invoicedFilter === 'invoiced' ? 'true' : 'false' }),
+      ...invoicedParam(invoicedFilter),
     }),
     [settled, page, pageSize, invoicedFilter],
   )
@@ -294,6 +301,17 @@ export function BillsPage() {
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
   )
+  const empty = emptyListCopy({
+    filtersActive,
+    empty: {
+      title: 'No bills yet',
+      detail: 'Bills from your laundry appear here once they are issued.',
+    },
+    filtered: {
+      title: 'No bills match these filters',
+      detail: 'Clear or widen the search, invoice state and date range to see more bills.',
+    },
+  })
 
   return (
     <>
@@ -337,9 +355,12 @@ export function BillsPage() {
           </button>
         ))}
       </div>
-      {isActive || invoicedFilter !== 'all' ? (
+      {filtersActive ? (
         <p className="fp-filter-scope" role="note">
-          Filters are applied by the server across all records, not just this page.
+          Filters are applied by the server across all records, not just this page.{' '}
+          <button type="button" className="link-button" onClick={clearFilters}>
+            Clear filters
+          </button>
         </p>
       ) : null}
 
@@ -357,6 +378,8 @@ export function BillsPage() {
         error={error}
         onRetry={reload}
         serverPagination={pagination}
+        emptyTitle={empty.title}
+        emptyDetail={empty.detail}
         getRowId={(row) => row.id}
         getStatus={(row) => row.payment_status}
         getDate={(row) => row.created_at}

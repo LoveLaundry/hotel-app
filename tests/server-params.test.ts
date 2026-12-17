@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { EMPTY_FILTERS, emptyListCopy, serverListParams } from '../src/components/serverParams'
+import {
+  EMPTY_FILTERS,
+  billFiltersActive,
+  emptyListCopy,
+  invoicedParam,
+  serverListParams,
+} from '../src/components/serverParams'
 
 const PAGE = { skip: 50, limit: 25 }
 
@@ -59,4 +65,23 @@ test('a filtered empty list explains the filter instead of claiming there is no 
 
   assert.deepEqual(emptyListCopy({ filtersActive: false, empty, filtered: noMatch }), empty)
   assert.deepEqual(emptyListCopy({ filtersActive: true, empty, filtered: noMatch }), noMatch)
+})
+
+test('the invoice-state chip is a server filter and reaches the bills query', () => {
+  assert.deepEqual(invoicedParam('all'), {})
+  assert.deepEqual(invoicedParam('invoiced'), { invoiced: 'true' })
+  assert.deepEqual(invoicedParam('uninvoiced'), { invoiced: 'false' })
+
+  assert.equal(billFiltersActive(false, 'all'), false)
+  assert.equal(billFiltersActive(true, 'all'), true)
+  assert.equal(billFiltersActive(false, 'invoiced'), true)
+  assert.equal(billFiltersActive(false, 'uninvoiced'), true)
+
+  // A chip-only filter still means the empty list is a no-match, not "no bills".
+  const empty = { title: 'No bills yet', detail: 'Bills from your laundry appear here once they are issued.' }
+  const noMatch = { title: 'No bills match these filters', detail: 'Clear or widen the search, invoice state and date range to see more bills.' }
+  assert.deepEqual(
+    emptyListCopy({ filtersActive: billFiltersActive(false, 'invoiced'), empty, filtered: noMatch }),
+    noMatch,
+  )
 })
