@@ -315,7 +315,7 @@ const SORT_OPTIONS = [
   { value: 'grand_total', label: 'Total' },
   { value: 'paid_amount', label: 'Paid' },
   { value: 'payment_status', label: 'Status' },
-  { value: 'manual_bill_number', label: 'Invoice number' },
+  { value: 'manual_bill_number', label: 'Bill number' },
 ]
 
 export function BillsPage() {
