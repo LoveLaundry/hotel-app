@@ -4815,6 +4815,9 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
 /* ── Statement document ─────────────────────────────────────────────────── */
 .statement-doc {
   display: grid;
+  /* Without an explicit minmax(0, 1fr) column, the tables' min-content width
+     blows the whole document out past the viewport on phones. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -4866,6 +4869,13 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   margin: 0 0 0.5rem;
   font-size: 0.9rem;
   font-weight: 650;
+}
+
+@media (max-width: 480px) {
+  /* Two stat columns leave ~90px for a money value at 320px: stack them. */
+  .statement-doc .overview-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .statement-doc__note {
