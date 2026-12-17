@@ -64,3 +64,17 @@ export function serverListParams(
   }
   return params
 }
+
+/**
+ * Copy for an empty list. When a filter is active the list is not empty
+ * because there is no data, only because nothing matched: the unfiltered
+ * "nothing recorded" copy would be a false statement and leaves the user
+ * with no way back out.
+ */
+export function emptyListCopy(options: {
+  filtersActive: boolean
+  empty: { title: string; detail: string }
+  filtered: { title: string; detail: string }
+}): { title: string; detail: string } {
+  return options.filtersActive ? options.filtered : options.empty
+}

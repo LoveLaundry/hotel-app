@@ -13,12 +13,13 @@ import clsx from 'clsx'
 
 import {
   EMPTY_FILTERS,
+  emptyListCopy,
   serverListParams,
   type ListParamsOptions,
   type ServerFilters,
 } from './serverParams'
 
-export { EMPTY_FILTERS, serverListParams }
+export { EMPTY_FILTERS, emptyListCopy, serverListParams }
 export type { ListParamsOptions, ServerFilters }
 
 const SEARCH_DEBOUNCE_MS = 300

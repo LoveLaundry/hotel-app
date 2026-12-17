@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { EMPTY_FILTERS, serverListParams } from '../src/components/serverParams'
+import { EMPTY_FILTERS, emptyListCopy, serverListParams } from '../src/components/serverParams'
 
 const PAGE = { skip: 50, limit: 25 }
 
@@ -51,4 +51,12 @@ test('default descending order is omitted unless a sort is chosen', () => {
 
   const sorted = serverListParams({ ...EMPTY_FILTERS, sort: 'created_at' }, PAGE)
   assert.equal(sorted.order, 'desc')
+})
+
+test('a filtered empty list explains the filter instead of claiming there is no data', () => {
+  const empty = { title: 'No payments recorded', detail: 'Receipts recorded against your bills appear here.' }
+  const noMatch = { title: 'No payments match these filters', detail: 'Clear or widen the search and date range to see more receipts.' }
+
+  assert.deepEqual(emptyListCopy({ filtersActive: false, empty, filtered: noMatch }), empty)
+  assert.deepEqual(emptyListCopy({ filtersActive: true, empty, filtered: noMatch }), noMatch)
 })

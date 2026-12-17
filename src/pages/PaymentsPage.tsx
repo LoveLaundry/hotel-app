@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
-import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
+import { ServerFiltersBar, emptyListCopy, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { PageHeader, StatusChip } from '../ui/kit'
 
 /** One receipt recorded by the laundry against a bill of this hotel. */
@@ -28,11 +28,15 @@ export function PaymentsPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
   const [searchParams] = useSearchParams()
-  const { filters, settled, set: setFilter, isActive } = useServerFilters({
+  const { filters, settled, set: setFilter, reset, isActive } = useServerFilters({
     q: searchParams.get('q') ?? '',
   })
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
+    setPage(0)
+  }
+  const clearFilters = () => {
+    reset()
     setPage(0)
   }
   const params = useMemo(
@@ -50,6 +54,17 @@ export function PaymentsPage() {
     [page, pageSize, total],
   )
   const pageTotal = rows.reduce((sum, row) => sum + (row.reversed_at ? 0 : row.amount), 0)
+  const empty = emptyListCopy({
+    filtersActive: isActive,
+    empty: {
+      title: 'No payments recorded',
+      detail: 'Receipts recorded against your bills appear here.',
+    },
+    filtered: {
+      title: 'No payments match these filters',
+      detail: 'Clear or widen the search and date range to see more receipts.',
+    },
+  })
 
   return (
     <>
@@ -67,7 +82,10 @@ export function PaymentsPage() {
       <ServerFiltersBar filters={filters} onChange={set} showSort={false} />
       {isActive ? (
         <p className="fp-filter-scope" role="note">
-          Filters are applied by the server across all records, not just this page.
+          Filters are applied by the server across all records, not just this page.{' '}
+          <button type="button" className="link-button" onClick={clearFilters}>
+            Clear filters
+          </button>
         </p>
       ) : null}
 
@@ -127,8 +145,8 @@ export function PaymentsPage() {
             {row.reversed_at ? <div><span>Reversed</span><strong>{formatDate(row.reversed_at)}</strong></div> : null}
           </div>
         )}
-        emptyTitle="No payments recorded"
-        emptyDetail="Receipts recorded against your bills appear here."
+        emptyTitle={empty.title}
+        emptyDetail={empty.detail}
         columns={[
           {
             key: 'date',
