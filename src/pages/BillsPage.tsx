@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Printer } from 'lucide-react'
 import { dataApi, idempotentWrite } from '../api/client'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
+import type { BillDetail, BillDispute, BillListResponse, BillPayment } from '../api/bill-types'
 import { aggregateNestedItems, formatNumber, normalizeItems } from '../features/feature-pack/utils'
 import {
   DataFreshness,
@@ -13,65 +14,6 @@ import {
 } from '../features/feature-pack/components'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { Notice, PageHeader, StateBox, StatusChip } from '../ui/kit'
-
-interface Bill {
-  id: string
-  manual_bill_number: string | null
-  quotation_title: string | null
-  quotation_id?: string | null
-  hotel_id?: string | null
-  created_at: string
-  grand_total: number
-  paid_amount: number
-  balance: number
-  payment_status: string
-  invoice_id?: string | null
-  invoice_no?: string | null
-  invoice_payment_status?: string | null
-  invoiced_at?: string | null
-  has_open_dispute?: boolean
-}
-
-interface Response {
-  total: number
-  currency?: string
-  items: Bill[]
-}
-
-interface PaymentRecord {
-  id: string
-  amount: number
-  payment_date: string
-  payment_method?: string | null
-  reference?: string | null
-  status?: string | null
-  notes?: string | null
-}
-
-interface BillDetail extends Bill {
-  currency?: string
-  items: Array<Record<string, unknown>>
-  total_amount?: number
-  discounts: number
-  transport_fee: number
-  taxes: number
-  additional_charges: number
-  notes: string | null
-  quotation_id?: string | null
-  hotel_id?: string | null
-  payments?: PaymentRecord[]
-}
-
-interface Dispute {
-  id: string
-  bill_id: string
-  reason: string
-  details?: string | null
-  amount?: number | null
-  status: string
-  resolution_note?: string | null
-  created_at: string
-}
 
 function DetailRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
@@ -198,8 +140,9 @@ function BillDisputePanel({ billId, currency, hasOpen, onSubmitted }: { billId: 
 }
 
 function BillDetailBody({ id }: { id: string }) {
+  const navigate = useNavigate()
   const { data, error, loading, reload } = useQuery<BillDetail>(`/client-portal/bills/${id}`)
-  const disputes = useQuery<{ items?: Dispute[] }>('/client-portal/disputes', { limit: 50 })
+  const disputes = useQuery<{ items?: BillDispute[] }>('/client-portal/disputes', { limit: 50 })
   const currency = data?.currency
   const billDisputes = (disputes.data?.items ?? []).filter((item) => item.bill_id === id)
   const openDispute = billDisputes.some((item) => item.status === 'OPEN' || item.status === 'UNDER_REVIEW')
@@ -208,9 +151,9 @@ function BillDetailBody({ id }: { id: string }) {
       {loading ? <SkeletonRows columns={2} rows={6} /> : data ? (
         <div className="fp-invoice-detail">
           <div className="fp-invoice-detail__actions no-print">
-            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+            <button type="button" className="btn btn-secondary" onClick={() => navigate(`/bills/${id}/print`)}>
               <Printer aria-hidden="true" />
-              Print invoice
+              Print bill
             </button>
           </div>
           <div className="fp-detail-grid">
@@ -253,9 +196,9 @@ function BillDetailBody({ id }: { id: string }) {
           {data.notes ? <p className="fp-detail-note">{data.notes}</p> : null}
 
           <h4 className="fp-detail-subheading">Payment history</h4>
-          {normalizeItems<PaymentRecord>(data.payments).length > 0 ? (
+          {normalizeItems<BillPayment>(data.payments).length > 0 ? (
             <ul className="fp-detail-list">
-              {normalizeItems<PaymentRecord>(data.payments).map((payment) => (
+              {normalizeItems<BillPayment>(data.payments).map((payment) => (
                 <li key={payment.id}>
                   <span>
                     {formatDate(payment.payment_date)}
@@ -340,7 +283,7 @@ export function BillsPage() {
     }),
     [settled, page, pageSize, invoicedFilter],
   )
-  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<Response>(
+  const { data, error, loading, updating, lastUpdated, truncated, reload } = useQuery<BillListResponse>(
     '/client-portal/bills',
     params,
   )
