@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
-import type { InvoiceDetail } from '../api/invoice-types'
+import type { InvoiceDetail, InvoiceDispute } from '../api/invoice-types'
 import { formatNumber } from '../features/feature-pack/utils'
 import { PageHeader, StateBox, StatusChip } from '../ui/kit'
 
@@ -15,6 +15,8 @@ export function InvoicePrintPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { data, error, loading, reload } = useQuery<InvoiceDetail>(`/client-portal/invoices/${id}`)
+  const disputes = useQuery<{ items?: InvoiceDispute[] }>('/client-portal/disputes', { invoice_id: id })
+  const invoiceDisputes = disputes.data?.items ?? []
 
   return (
     <>
@@ -127,6 +129,37 @@ export function InvoicePrintPage() {
                   </tbody>
                 </table>
                 </div>
+              </section>
+            ) : null}
+
+            {invoiceDisputes.length > 0 ? (
+              <section className="invoice-doc__payments">
+                <h2>Disputes on this invoice</h2>
+                <table className="invoice-doc__table">
+                  <thead>
+                    <tr>
+                      <th>Raised</th>
+                      <th>Reason</th>
+                      <th className="num">Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoiceDisputes.map((dispute) => (
+                      <tr key={dispute.id}>
+                        <td>{formatDate(dispute.created_at)}</td>
+                        <td>
+                          {dispute.reason}
+                          {dispute.resolution_note ? ` · ${dispute.resolution_note}` : ''}
+                        </td>
+                        <td className="num">
+                          {dispute.amount != null ? formatMoney(dispute.amount, CURRENCY) : '—'}
+                        </td>
+                        <td>{dispute.status.replaceAll('_', ' ').toLowerCase()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </section>
             ) : null}
 

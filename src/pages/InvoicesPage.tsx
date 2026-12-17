@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Printer } from 'lucide-react'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { dataApi, idempotentWrite } from '../api/client'
-import { isInvoiceOverdue, type Invoice, type InvoiceDetail } from '../api/invoice-types'
+import { isInvoiceOverdue, type Invoice, type InvoiceDetail, type InvoiceDispute } from '../api/invoice-types'
 import { formatNumber } from '../features/feature-pack/utils'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
@@ -70,18 +70,6 @@ function PaymentProgress({
       </p>
     </div>
   )
-}
-
-interface InvoiceDispute {
-  id: string
-  invoice_id?: string | null
-  invoice_no?: string | null
-  reason: string
-  details?: string | null
-  amount?: number | null
-  status: string
-  resolution_note?: string | null
-  created_at: string
 }
 
 function InvoiceDisputePanel({ invoiceId, hasOpen, onSubmitted }: { invoiceId: string; hasOpen: boolean; onSubmitted?: () => void }) {

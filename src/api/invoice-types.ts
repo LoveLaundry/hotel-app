@@ -69,3 +69,15 @@ export function isInvoiceOverdue(
   if (Number.isNaN(created)) return false
   return Date.now() > created + INVOICE_PAYMENT_TERM_DAYS * 86_400_000
 }
+
+export interface InvoiceDispute {
+  id: string
+  invoice_id?: string | null
+  invoice_no?: string | null
+  reason: string
+  details?: string | null
+  amount?: number | null
+  status: string
+  resolution_note?: string | null
+  created_at: string
+}
