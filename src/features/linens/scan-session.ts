@@ -147,6 +147,29 @@ export function updateScanEntry(
   }
 }
 
+/** Apply one async lookup answer to the entry it was started for, and only to
+ * that entry.
+ *
+ * A tag can be removed - or removed and scanned again - while its lookup is
+ * still in flight. `scannedAt` identifies the queued read, so a late answer
+ * for an older read can never overwrite the row that replaced it, nor a row
+ * that has already moved on to saving/saved. */
+export function settleScanLookup(
+  session: ScanSessionState,
+  code: string,
+  scannedAt: number,
+  patch: Partial<Omit<ScanEntry, 'code' | 'scannedAt'>>,
+): ScanSessionState {
+  return {
+    ...session,
+    entries: session.entries.map((entry) =>
+      entry.code === code && entry.scannedAt === scannedAt && entry.state === 'checking'
+        ? { ...entry, ...patch }
+        : entry,
+    ),
+  }
+}
+
 export function removeScanEntry(session: ScanSessionState, code: string): ScanSessionState {
   return { ...session, entries: session.entries.filter((entry) => entry.code !== code) }
 }

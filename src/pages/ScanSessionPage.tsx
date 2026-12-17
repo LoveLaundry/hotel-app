@@ -36,6 +36,7 @@ import {
   SCAN_MODES,
   scanCounts,
   scanSubmitPayload,
+  settleScanLookup,
   updateScanEntry,
   withScanReference,
   type ScanEntry,
@@ -230,6 +231,17 @@ export function ScanSessionPage() {
     setSession(updateScanEntry(current, code, patch))
   }, [setSession])
 
+  /** Patch a row with a lookup answer only while it is still the same queued
+   * read; a tag removed or re-scanned meanwhile keeps its newer state. */
+  const settleLookup = useCallback(
+    (code: string, scannedAt: number, patch: Partial<Omit<ScanEntry, 'code' | 'scannedAt'>>) => {
+      const current = sessionRef.current
+      if (!current) return
+      setSession(settleScanLookup(current, code, scannedAt, patch))
+    },
+    [setSession],
+  )
+
   const focusInput = useCallback(() => {
     requestAnimationFrame(() => inputRef.current?.focus())
   }, [])
@@ -259,16 +271,17 @@ export function ScanSessionPage() {
   const detailLinen = detail.linen ?? detailEntry?.linen ?? null
   const needsAttention = counts ? counts.failed + counts.skipped : 0
 
-  const verifyEntry = useCallback(async (code: string) => {
+  const verifyEntry = useCallback(async (entry: ScanEntry) => {
+    const { code, scannedAt } = entry
     patchEntry(code, { state: 'checking', message: undefined })
     try {
       const response = await dataApi.get<Linen>(`/client-portal/linens/${encodeURIComponent(code)}`)
-      patchEntry(code, { state: 'ready', linen: response.data, message: undefined })
+      settleLookup(code, scannedAt, { state: 'ready', linen: response.data, message: undefined })
     } catch (caught) {
       const failure = scanError(caught)
-      patchEntry(code, { state: failure.state, message: failure.message })
+      settleLookup(code, scannedAt, { state: failure.state, message: failure.message })
     }
-  }, [patchEntry])
+  }, [patchEntry, settleLookup])
 
   const processScan = useCallback((raw: string) => {
     const current = sessionRef.current
@@ -286,7 +299,7 @@ export function ScanSessionPage() {
       notify('That QR was not a recognised linen tag.', 'error')
       return
     }
-    if (result.entry) void verifyEntry(result.entry.code)
+    if (result.entry) void verifyEntry(result.entry)
   }, [focusInput, notify, phase, setSession, verifyEntry])
 
   const startSession = useCallback((mode: ScanMode) => {
@@ -795,7 +808,7 @@ export function ScanSessionPage() {
                         <button
                           type="button"
                           className="btn btn-ghost fp-icon-button"
-                          onClick={() => void verifyEntry(entry.code)}
+                          onClick={() => void verifyEntry(entry)}
                           aria-label={`Retry lookup for ${entry.code}`}
                           title="Retry tag lookup"
                           disabled={submitting}

@@ -11,6 +11,7 @@ import {
   SCAN_MODES,
   scanCounts,
   scanSubmitPayload,
+  settleScanLookup,
   updateScanEntry,
   withScanReference,
   type ScanSessionState,
@@ -115,6 +116,42 @@ test('removes a queued entry', () => {
   state = removeScanEntry(state, FIRST)
 
   assert.deepEqual(state.entries.map((entry) => entry.code), [SECOND])
+})
+
+test('a lookup answer for a removed entry is dropped', () => {
+  let state = session()
+  state = recordScan(state, FIRST, 1085).session
+  state = removeScanEntry(state, FIRST)
+
+  state = settleScanLookup(state, FIRST, 1085, { state: 'error', message: 'late answer' })
+
+  assert.deepEqual(state.entries, [])
+})
+
+test('a stale lookup cannot patch a rescan of the same tag', () => {
+  let state = session()
+  state = recordScan(state, FIRST, 1090).session
+  // Removed and scanned again while the first lookup was still in flight.
+  state = removeScanEntry(state, FIRST)
+  state = recordScan(state, FIRST, 1091).session
+
+  state = settleScanLookup(state, FIRST, 1090, { state: 'error', message: 'late answer' })
+  assert.equal(state.entries[0].state, 'checking')
+
+  // The answer for the current read still settles normally.
+  state = settleScanLookup(state, FIRST, 1091, { state: 'ready' })
+  assert.equal(state.entries[0].state, 'ready')
+})
+
+test('a lookup answer cannot overwrite a row that is already recorded', () => {
+  let state = session()
+  state = recordScan(state, FIRST, 1095).session
+  state = updateScanEntry(state, FIRST, { state: 'saved', savedAt: 1096 })
+
+  state = settleScanLookup(state, FIRST, 1095, { state: 'ready' })
+
+  assert.equal(state.entries[0].state, 'saved')
+  assert.equal(scanCounts(state).saved, 1)
 })
 
 test('exposes an outbound and inbound action for each mode', () => {
