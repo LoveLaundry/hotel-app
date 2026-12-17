@@ -59,6 +59,7 @@ export function LinensPage() {
   const [rawTag, setRawTag] = useState('')
   const [selected, setSelected] = useState<Linen | null>(null)
   const [events, setEvents] = useState<LinenEvent[]>([])
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'handover'>('all')
   const [notes, setNotes] = useState('')
   const [tagBusy, setTagBusy] = useState(false)
   const [actionBusy, setActionBusy] = useState<HotelAction | null>(null)
@@ -101,6 +102,11 @@ export function LinensPage() {
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
   )
+  const handovers = useMemo(
+    () => events.filter((event) => custodyOf(event.from_status) !== custodyOf(event.to_status)),
+    [events],
+  )
+  const shownEvents = historyFilter === 'handover' ? handovers : events
 
   const selectTag = useCallback(async (value: string) => {
     const code = parseLinenTag(value)
@@ -419,9 +425,27 @@ export function LinensPage() {
               <h3 id="linen-history-title">Movement history</h3>
               <span>{events.length} recent event{events.length === 1 ? '' : 's'}</span>
             </div>
-            {events.length ? (
+            <div className="fp-chip-row" role="group" aria-label="Movement history filter">
+              <button
+                type="button"
+                className={`fp-chip-toggle${historyFilter === 'all' ? ' is-active' : ''}`}
+                aria-pressed={historyFilter === 'all'}
+                onClick={() => setHistoryFilter('all')}
+              >
+                All events {events.length}
+              </button>
+              <button
+                type="button"
+                className={`fp-chip-toggle${historyFilter === 'handover' ? ' is-active' : ''}`}
+                aria-pressed={historyFilter === 'handover'}
+                onClick={() => setHistoryFilter('handover')}
+              >
+                Handovers only {handovers.length}
+              </button>
+            </div>
+            {shownEvents.length ? (
               <ol className="linen-history__list">
-                {events.map((event) => (
+                {shownEvents.map((event) => (
                   <li key={event.id}>
                     <span className="linen-history__marker" aria-hidden="true" />
                     <div className="linen-history__event">
@@ -449,6 +473,8 @@ export function LinensPage() {
                   </li>
                 ))}
               </ol>
+            ) : historyFilter === 'handover' ? (
+              <p className="linen-history__empty">No custody handovers recorded for this tag.</p>
             ) : (
               <p className="linen-history__empty">No movement events have been recorded for this tag.</p>
             )}
