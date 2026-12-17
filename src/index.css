@@ -4920,3 +4920,78 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   align-items: center;
   gap: 0.35rem;
 }
+
+/* Linens scanned against a gate pass or delivery, in its detail drawer. */
+.linen-handoffs {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 0.8rem;
+}
+
+.linen-handoffs h3 {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.linen-handoffs__list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linen-handoffs__list li {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  padding: 0.45rem 0.55rem;
+}
+
+.linen-handoffs__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 0.6rem;
+  min-width: 0;
+}
+
+.linen-handoffs__head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.76rem;
+  color: var(--text-primary);
+}
+
+.linen-handoffs__head time {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.linen-handoffs__flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.linen-handoffs__actor {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.linen-handoffs__empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}

@@ -9,6 +9,7 @@ import {
   TruncatedText,
 } from '../features/feature-pack/components'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
+import { LinenHandoffs } from '../components/LinenHandoffs'
 import { PageHeader, StatusChip } from '../ui/kit'
 
 interface Delivery {
@@ -159,6 +160,7 @@ export function DeliveriesPage() {
                   <strong>{String(correction.note ?? correction.reason ?? correction.status ?? 'Recorded')}</strong>
                 </div>
               ))}
+              <LinenHandoffs deliveryId={row.id} />
             </div>
           )
         }}

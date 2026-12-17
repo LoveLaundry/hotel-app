@@ -9,6 +9,7 @@ import {
   TruncatedText,
 } from '../features/feature-pack/components'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
+import { LinenHandoffs } from '../components/LinenHandoffs'
 import { PageHeader, StatusChip } from '../ui/kit'
 
 interface GatePass {
@@ -189,6 +190,7 @@ export function GatePassesPage() {
                     </ul>
                   </div>
               ) : null}
+              <LinenHandoffs gatePassId={row.id} />
             </div>
           )
         }}
