@@ -24,6 +24,10 @@ export interface LinenEvent {
   to_status: string
   notes?: string | null
   timestamp: string
+  /** Operational document the scan was attached to, when one was chosen. */
+  gate_pass_id?: string | null
+  gate_pass_number?: string | null
+  delivery_id?: string | null
 }
 
 export const LINEN_STATUS_OPTIONS = [

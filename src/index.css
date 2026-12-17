@@ -2538,6 +2538,16 @@ button.hover\:border-slate-900:hover { border-color: var(--brand) !important; }
   line-height: 1.5;
 }
 
+.scan-session__reference {
+  width: fit-content;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  padding: 3px 9px;
+  color: var(--brand);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
 .scan-session__actions {
   display: flex;
   flex-wrap: wrap;

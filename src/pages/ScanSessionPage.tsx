@@ -12,11 +12,12 @@ import {
   Trash2,
 } from 'lucide-react'
 import { dataApi, errorMessage, errorStatus } from '../api/client'
+import { formatDate, useQuery } from '../api/hooks'
 import { TagCameraScanner } from '../components/TagCameraScanner'
 import { LiveTag } from '../components/LiveTag'
 import { Drawer } from '../features/feature-pack/components'
 import { useFeatures } from '../features/feature-pack/context'
-import { formatDate, formatDateTime, formatNumber } from '../features/feature-pack/utils'
+import { formatDateTime, formatNumber } from '../features/feature-pack/utils'
 import {
   CUSTODY_META,
   custodyOf,
@@ -34,10 +35,13 @@ import {
   retryableCodes,
   SCAN_MODES,
   scanCounts,
+  scanSubmitPayload,
   updateScanEntry,
+  withScanReference,
   type ScanEntry,
   type ScanEntryState,
   type ScanMode,
+  type ScanReference,
   type ScanSessionState,
 } from '../features/linens/scan-session'
 import { Notice, PageHeader, Panel, StatusChip } from '../ui/kit'
@@ -85,6 +89,118 @@ function scanError(caught: unknown): { state: ScanEntryState; message: string } 
     return { state: 'not_found', message: 'The linen service does not recognise this tag format.' }
   }
   return { state: 'error', message: errorMessage(caught) }
+}
+
+interface GatePassOption {
+  id: string
+  gate_pass_number: string
+  receiving_date?: string | null
+  status: string
+}
+
+interface GatePassList {
+  total: number
+  items: GatePassOption[]
+}
+
+interface DeliveryOption {
+  id: string
+  delivery_date?: string | null
+  gate_pass_id?: string | null
+  status: string
+}
+
+interface DeliveryList {
+  total: number
+  items: DeliveryOption[]
+}
+
+/** Same open states the gate pass list page treats as in progress. */
+const OPEN_GATE_PASS_STATUSES = new Set([
+  'RECEIVED',
+  'PROCESSING',
+  'READY_FOR_DELIVERY',
+  'PARTIALLY_DELIVERED',
+])
+
+interface ReferencePickerProps {
+  value: ScanReference | null
+  onChange: (reference: ScanReference | null) => void
+  disabled?: boolean
+}
+
+/** Outbound sessions can name the collection gate pass they are sending against. */
+function GatePassPicker({ value, onChange, disabled }: ReferencePickerProps) {
+  const { data } = useQuery<GatePassList>('/client-portal/gate-passes', { limit: 50 })
+  const options = (data?.items ?? []).filter((gatePass) =>
+    OPEN_GATE_PASS_STATUSES.has(String(gatePass.status || '').toUpperCase()),
+  )
+  return (
+    <label htmlFor="session-gate-pass">
+      Gate pass (collection) <span>Optional</span>
+      <select
+        id="session-gate-pass"
+        className="field-input"
+        value={value?.kind === 'gate_pass' ? value.id : ''}
+        onChange={(event) => {
+          const chosen = options.find((gatePass) => gatePass.id === event.target.value)
+          onChange(
+            chosen
+              ? { kind: 'gate_pass', id: chosen.id, label: `Gate pass ${chosen.gate_pass_number}` }
+              : null,
+          )
+        }}
+        disabled={disabled}
+      >
+        <option value="">No gate pass</option>
+        {options.map((gatePass) => (
+          <option key={gatePass.id} value={gatePass.id}>
+            {gatePass.gate_pass_number}
+            {gatePass.receiving_date ? ` · ${formatDate(gatePass.receiving_date)}` : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** Inbound sessions can name the delivery being received. */
+function DeliveryPicker({ value, onChange, disabled }: ReferencePickerProps) {
+  const { data } = useQuery<DeliveryList>('/client-portal/deliveries', { limit: 50 })
+  const options = (data?.items ?? []).filter(
+    (delivery) => String(delivery.status || '').toUpperCase() !== 'CANCELLED',
+  )
+  return (
+    <label htmlFor="session-delivery">
+      Delivery <span>Optional</span>
+      <select
+        id="session-delivery"
+        className="field-input"
+        value={value?.kind === 'delivery' ? value.id : ''}
+        onChange={(event) => {
+          const chosen = options.find((delivery) => delivery.id === event.target.value)
+          onChange(
+            chosen
+              ? {
+                  kind: 'delivery',
+                  id: chosen.id,
+                  label: `Delivery ${chosen.delivery_date ? formatDate(chosen.delivery_date) : chosen.id.slice(-8)}`,
+                }
+              : null,
+          )
+        }}
+        disabled={disabled}
+      >
+        <option value="">No delivery</option>
+        {options.map((delivery) => (
+          <option key={delivery.id} value={delivery.id}>
+            {delivery.delivery_date ? formatDate(delivery.delivery_date) : delivery.id.slice(-8)}
+            {delivery.gate_pass_id ? ` · GP ${delivery.gate_pass_id.slice(-8)}` : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
 }
 
 export function ScanSessionPage() {
@@ -223,10 +339,21 @@ export function ScanSessionPage() {
     })
   }, [requestConfirm, resetSession])
 
+  const chooseReference = useCallback((reference: ScanReference | null) => {
+    const current = sessionRef.current
+    if (!current) return
+    setSession(withScanReference(current, reference))
+  }, [setSession])
+
   const submitCodes = useCallback(async (codes: string[]) => {
     const current = sessionRef.current
     if (!current || codes.length === 0) return
-    const mode = SCAN_MODES[current.mode]
+    // One payload for the batch: the session's gate pass / delivery is
+    // repeated on every scan so all pieces land on the same document.
+    const payload = scanSubmitPayload(current, {
+      notes: notes.trim() || undefined,
+      location: location.trim() || undefined,
+    })
     setPhase('saving')
     setProgress({ done: 0, total: codes.length })
 
@@ -236,11 +363,7 @@ export function ScanSessionPage() {
       try {
         const response = await dataApi.post<Linen>(
           `/client-portal/linens/${encodeURIComponent(code)}/scan`,
-          {
-            action: mode.action,
-            notes: notes.trim() || undefined,
-            location: location.trim() || undefined,
-          },
+          payload,
         )
         patchEntry(code, {
           state: 'saved',
@@ -450,6 +573,11 @@ export function ScanSessionPage() {
               <small>{config.targetLabel}</small>
             </h2>
             <p>{config.description}</p>
+            {session.reference ? (
+              <p className="scan-session__reference">
+                Attached to <strong>{session.reference.label}</strong>
+              </p>
+            ) : null}
           </div>
           <div className="scan-session__actions">
             <button
@@ -537,6 +665,19 @@ export function ScanSessionPage() {
             </form>
 
             <div className="scan-session__meta">
+              {session.mode === 'outbound' ? (
+                <GatePassPicker
+                  value={session.reference}
+                  onChange={chooseReference}
+                  disabled={submitting}
+                />
+              ) : (
+                <DeliveryPicker
+                  value={session.reference}
+                  onChange={chooseReference}
+                  disabled={submitting}
+                />
+              )}
               <label htmlFor="session-location">
                 Location / station <span>Optional</span>
                 <input

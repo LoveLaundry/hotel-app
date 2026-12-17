@@ -59,6 +59,16 @@ export function MovementHistory({ events }: { events: LinenEvent[] }) {
                     {event.user}
                   </small>
                 ) : null}
+                {event.gate_pass_id ? (
+                  <small className="linen-history__reference">
+                    Gate pass {event.gate_pass_number || event.gate_pass_id}
+                  </small>
+                ) : null}
+                {event.delivery_id ? (
+                  <small className="linen-history__reference" title={event.delivery_id}>
+                    Delivery {event.delivery_id.slice(-8)}
+                  </small>
+                ) : null}
                 {event.notes ? <small>{event.notes}</small> : null}
               </div>
             </li>

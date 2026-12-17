@@ -51,10 +51,21 @@ export interface ScanEntry {
   savedAt?: number
 }
 
+/** The operational document a scan session is attached to. */
+export type ScanReferenceKind = 'gate_pass' | 'delivery'
+
+export interface ScanReference {
+  kind: ScanReferenceKind
+  id: string
+  /** Human-readable name shown in the session header. */
+  label: string
+}
+
 export interface ScanSessionState {
   mode: ScanMode
   startedAt: number
   entries: ScanEntry[]
+  reference: ScanReference | null
 }
 
 export interface ScanRecordResult {
@@ -75,7 +86,15 @@ export interface ScanCounts {
 const MAX_BAD_READ = 32
 
 export function createScanSession(mode: ScanMode, now = Date.now()): ScanSessionState {
-  return { mode, startedAt: now, entries: [] }
+  return { mode, startedAt: now, entries: [], reference: null }
+}
+
+/** Attach (or clear) the gate pass / delivery every scan of this session names. */
+export function withScanReference(
+  session: ScanSessionState,
+  reference: ScanReference | null,
+): ScanSessionState {
+  return { ...session, reference }
 }
 
 /** Queue one raw read. Valid codes are added once; repeats are reported so the
@@ -168,4 +187,33 @@ export function retryableCodes(session: ScanSessionState): string[] {
 export function canSubmit(session: ScanSessionState): boolean {
   const counts = scanCounts(session)
   return counts.ready > 0 && counts.checking === 0
+}
+
+export interface ScanSubmitFields {
+  notes?: string
+  location?: string
+}
+
+export interface ScanSubmitPayload extends ScanSubmitFields {
+  action: ScanModeConfig['action']
+  gate_pass_id?: string
+  delivery_id?: string
+}
+
+/** Body for `POST /client-portal/linens/{code}/scan` for one session.
+ *
+ * The session's reference is repeated on every scan so the whole batch is
+ * attached to the same gate pass / delivery. No reference means the payload is
+ * exactly the plain custody scan it was before.
+ */
+export function scanSubmitPayload(
+  session: ScanSessionState,
+  fields: ScanSubmitFields = {},
+): ScanSubmitPayload {
+  const payload: ScanSubmitPayload = { action: SCAN_MODES[session.mode].action }
+  if (fields.notes) payload.notes = fields.notes
+  if (fields.location) payload.location = fields.location
+  if (session.reference?.kind === 'gate_pass') payload.gate_pass_id = session.reference.id
+  else if (session.reference?.kind === 'delivery') payload.delivery_id = session.reference.id
+  return payload
 }

@@ -10,7 +10,9 @@ import {
   retryableCodes,
   SCAN_MODES,
   scanCounts,
+  scanSubmitPayload,
   updateScanEntry,
+  withScanReference,
   type ScanSessionState,
 } from '../src/features/linens/scan-session'
 
@@ -118,4 +120,37 @@ test('removes a queued entry', () => {
 test('exposes an outbound and inbound action for each mode', () => {
   assert.equal(SCAN_MODES.outbound.action, 'linen_out')
   assert.equal(SCAN_MODES.inbound.action, 'confirm_receipt')
+})
+
+test('keeps the plain scan payload when no reference is chosen', () => {
+  const state = session()
+  assert.equal(state.reference, null)
+  assert.deepEqual(scanSubmitPayload(state), { action: 'linen_out' })
+  assert.deepEqual(scanSubmitPayload(state, { notes: 'Front desk', location: 'Bay 2' }), {
+    action: 'linen_out',
+    notes: 'Front desk',
+    location: 'Bay 2',
+  })
+})
+
+test('repeats the gate pass reference on every outbound scan', () => {
+  let state = session()
+  state = withScanReference(state, { kind: 'gate_pass', id: 'gp-1', label: 'Gate pass GP-1' })
+
+  assert.deepEqual(scanSubmitPayload(state), { action: 'linen_out', gate_pass_id: 'gp-1' })
+  assert.deepEqual(scanSubmitPayload(state, { notes: 'Batch A' }), {
+    action: 'linen_out',
+    notes: 'Batch A',
+    gate_pass_id: 'gp-1',
+  })
+})
+
+test('repeats the delivery reference on every inbound scan and can clear it', () => {
+  let state = createScanSession('inbound', 1000)
+  state = withScanReference(state, { kind: 'delivery', id: 'dl-1', label: 'Delivery 2026-01-02' })
+
+  assert.deepEqual(scanSubmitPayload(state), { action: 'confirm_receipt', delivery_id: 'dl-1' })
+
+  state = withScanReference(state, null)
+  assert.deepEqual(scanSubmitPayload(state), { action: 'confirm_receipt' })
 })
