@@ -418,7 +418,7 @@ export function BillsPage() {
         getStatus={(row) => row.payment_status}
         getDate={(row) => row.created_at}
         searchText={(row) => [row.manual_bill_number, row.quotation_title, row.quotation_id, row.payment_status, row.balance]}
-        detailTitle={(row) => `Invoice ${row.manual_bill_number || row.quotation_title || row.id.slice(-6)}`}
+        detailTitle={(row) => `Bill ${row.manual_bill_number || row.quotation_title || row.id.slice(-6)}`}
         renderDetail={(row) => <BillDetailBody id={row.id} />}
         columns={[
           {
