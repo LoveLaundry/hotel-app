@@ -12,6 +12,7 @@ import { TagCameraScanner } from '../components/TagCameraScanner'
 import { LiveTag } from '../components/LiveTag'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
 import { parseLinenTag } from '../features/linens/tag-parser'
+import { formatDateTime } from '../features/feature-pack/utils'
 import { MovementHistory } from '../features/linens/components/movement-history'
 import {
   actionLabel,
@@ -101,6 +102,30 @@ export function LinensPage() {
     () => ({ page, pageSize, total, onPageChange: setPage, onPageSizeChange: setPageSize }),
     [page, pageSize, total],
   )
+  const custodyTrail = useMemo(() => {
+    let out = 0
+    let back = 0
+    let exceptions = 0
+    let handovers = 0
+    let lastHandoverAt: string | null = null
+    let lastHandoverTime = -Infinity
+    for (const event of events) {
+      const from = custodyOf(event.from_status)
+      const to = custodyOf(event.to_status)
+      if (from === to) continue
+      handovers += 1
+      if (to === 'laundry') out += 1
+      else if (to === 'hotel') back += 1
+      else if (to === 'exception') exceptions += 1
+      const time = Date.parse(event.timestamp)
+      const comparable = Number.isNaN(time) ? -Infinity : time
+      if (lastHandoverAt === null || comparable > lastHandoverTime) {
+        lastHandoverAt = event.timestamp
+        lastHandoverTime = comparable
+      }
+    }
+    return { out, back, exceptions, handovers, lastHandoverAt }
+  }, [events])
   const selectTag = useCallback(async (value: string) => {
     const code = parseLinenTag(value)
     if (!code) {
@@ -402,6 +427,20 @@ export function LinensPage() {
                 <p className="linen-action-hint">
                   Laundry processing steps are intentionally unavailable in the hotel portal.
                 </p>
+                {custodyTrail.handovers > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={custodyTrail.out > 0 ? 'chip chip-warning' : 'chip'}>
+                      Out to laundry {custodyTrail.out}
+                    </span>
+                    <span className={custodyTrail.back > 0 ? 'chip chip-positive' : 'chip'}>
+                      Back to hotel {custodyTrail.back}
+                    </span>
+                    {custodyTrail.exceptions > 0 ? (
+                      <span className="chip chip-danger">Exceptions {custodyTrail.exceptions}</span>
+                    ) : null}
+                    <span className="fp-muted">Last handover {formatDateTime(custodyTrail.lastHandoverAt)}</span>
+                  </div>
+                ) : null}
               </section>
             ) : (
               <div className="linen-lookup__empty">
