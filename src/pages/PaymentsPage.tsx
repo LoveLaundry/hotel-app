@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { formatDate, formatMoney, useQuery } from '../api/hooks'
 import { DataFreshness, FeatureTable, RefreshButton, TruncatedText } from '../features/feature-pack/components'
 import { ServerFiltersBar, serverListParams, useServerFilters } from '../components/ServerFilters'
@@ -27,7 +27,10 @@ interface Response {
 export function PaymentsPage() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const { filters, settled, set: setFilter, isActive } = useServerFilters()
+  const [searchParams] = useSearchParams()
+  const { filters, settled, set: setFilter, isActive } = useServerFilters({
+    q: searchParams.get('q') ?? '',
+  })
   const set = (patch: Parameters<typeof setFilter>[0]) => {
     setFilter(patch)
     setPage(0)
