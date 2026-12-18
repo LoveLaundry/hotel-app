@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { IScannerControls } from '@zxing/browser'
 import { Camera, CameraOff, Flashlight, FlashlightOff, RefreshCw, ScanLine } from 'lucide-react'
+import { INITIAL_SCAN_GATE, nextScanGate, type ScanGateState } from '../features/linens/scan-gate'
 import { useCameraBlocker } from '../features/linens/use-camera-access'
 import { Notice } from '../ui/kit'
-
-/** Same-tag re-reads are ignored for this long so one label held in front of
- * the lens registers once, while a deliberate rescan still works. */
-const RESCAN_COOLDOWN_MS = 1800
 
 function explainCameraError(caught: unknown): string {
   const name = caught instanceof Error ? caught.name : ''
@@ -53,8 +50,7 @@ export function TagCameraScanner({ onCode, initialStream = null }: TagCameraScan
   const controlsRef = useRef<IScannerControls | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const onCodeRef = useRef(onCode)
-  const lastCodeRef = useRef<string | null>(null)
-  const cooldownUntilRef = useRef(0)
+  const scanGateRef = useRef<ScanGateState>(INITIAL_SCAN_GATE)
   const deviceIndexRef = useRef(0)
   const devicesRef = useRef<CameraDevice[]>([])
   const runRef = useRef(0)
@@ -169,14 +165,11 @@ export function TagCameraScanner({ onCode, initialStream = null }: TagCameraScan
 
       const reader = new BrowserQRCodeReader()
       const controls = await reader.decodeFromStream(stream, video, (result) => {
-        if (!result) return
-        const text = result.getText()
-        const now = Date.now()
-        if (now < cooldownUntilRef.current && text === lastCodeRef.current) return
-        cooldownUntilRef.current = now + RESCAN_COOLDOWN_MS
-        lastCodeRef.current = text
-        setLastScanned(text)
-        onCodeRef.current(text)
+        const decision = nextScanGate(scanGateRef.current, result?.getText() ?? null, Date.now())
+        scanGateRef.current = decision.state
+        if (!decision.accepted) return
+        setLastScanned(decision.accepted)
+        onCodeRef.current(decision.accepted)
       })
 
       if (runRef.current !== run) {
