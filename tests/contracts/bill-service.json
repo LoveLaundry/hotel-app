@@ -1,0 +1,807 @@
+{
+  "service": "bill-service",
+  "source": "FastAPI app.openapi() from src (placeholder env, no database connection)",
+  "routes": {
+    "/adjustments": [
+      "GET",
+      "POST"
+    ],
+    "/adjustments/{adjustment_id}/approve": [
+      "POST"
+    ],
+    "/adjustments/{adjustment_id}/reject": [
+      "POST"
+    ],
+    "/admin/database/status": [
+      "GET"
+    ],
+    "/admin/database/sync-local": [
+      "POST"
+    ],
+    "/admin/database/sync-logs": [
+      "GET"
+    ],
+    "/admin/database/sync-secondary": [
+      "POST"
+    ],
+    "/api/i/{linen_id}": [
+      "GET"
+    ],
+    "/api/i/{linen_id}/qr.svg": [
+      "GET"
+    ],
+    "/audit-logs": [
+      "GET"
+    ],
+    "/balances/client": [
+      "GET"
+    ],
+    "/bills": [
+      "GET",
+      "POST"
+    ],
+    "/bills/payments": [
+      "GET"
+    ],
+    "/bills/payments/{payment_id}/reverse": [
+      "POST"
+    ],
+    "/bills/unbilled-gatepasses": [
+      "GET"
+    ],
+    "/bills/{bill_id}": [
+      "DELETE",
+      "GET",
+      "PATCH"
+    ],
+    "/bills/{bill_id}/payments": [
+      "GET",
+      "POST"
+    ],
+    "/bills/{bill_id}/print-data": [
+      "GET"
+    ],
+    "/bills/{bill_id}/status": [
+      "PATCH"
+    ],
+    "/client-portal/bills": [
+      "GET"
+    ],
+    "/client-portal/bills/{bill_id}": [
+      "GET"
+    ],
+    "/client-portal/bills/{bill_id}/dispute": [
+      "POST"
+    ],
+    "/client-portal/deliveries": [
+      "GET"
+    ],
+    "/client-portal/disputes": [
+      "GET"
+    ],
+    "/client-portal/disputes/{dispute_id}": [
+      "GET"
+    ],
+    "/client-portal/gate-passes": [
+      "GET"
+    ],
+    "/client-portal/invoices": [
+      "GET"
+    ],
+    "/client-portal/invoices/{invoice_id}": [
+      "GET"
+    ],
+    "/client-portal/invoices/{invoice_id}/dispute": [
+      "POST"
+    ],
+    "/client-portal/linen-handoffs": [
+      "GET"
+    ],
+    "/client-portal/linens": [
+      "GET"
+    ],
+    "/client-portal/linens/{linen_code}": [
+      "GET"
+    ],
+    "/client-portal/linens/{linen_code}/events": [
+      "GET"
+    ],
+    "/client-portal/linens/{linen_code}/scan": [
+      "POST"
+    ],
+    "/client-portal/notifications": [
+      "GET"
+    ],
+    "/client-portal/payments": [
+      "GET"
+    ],
+    "/client-portal/shop/bills": [
+      "GET"
+    ],
+    "/client-portal/shop/bills/{bill_id}": [
+      "GET"
+    ],
+    "/client-portal/shop/bills/{bill_id}/payments": [
+      "POST"
+    ],
+    "/client-portal/shop/orders": [
+      "GET",
+      "POST"
+    ],
+    "/client-portal/shop/orders/{order_id}": [
+      "GET"
+    ],
+    "/client-portal/shop/statement": [
+      "GET"
+    ],
+    "/client-portal/shop/summary": [
+      "GET"
+    ],
+    "/client-portal/statement": [
+      "GET"
+    ],
+    "/client-portal/summary": [
+      "GET"
+    ],
+    "/cron/sync-drain": [
+      "GET"
+    ],
+    "/daily-records": [
+      "GET"
+    ],
+    "/daily-records/remarks": [
+      "PUT"
+    ],
+    "/daily-records/vehicle-logs": [
+      "GET",
+      "POST"
+    ],
+    "/daily-records/vehicle-logs/{log_id}": [
+      "DELETE",
+      "PUT"
+    ],
+    "/dashboard/client-summary": [
+      "GET"
+    ],
+    "/dashboard/linen-flow": [
+      "GET"
+    ],
+    "/dashboard/outstanding-aging": [
+      "GET"
+    ],
+    "/dashboard/recent-activity": [
+      "GET"
+    ],
+    "/dashboard/summary": [
+      "GET"
+    ],
+    "/dashboard/today-deliveries": [
+      "GET"
+    ],
+    "/dashboard/yearly-trend": [
+      "GET"
+    ],
+    "/day-close": [
+      "GET",
+      "POST"
+    ],
+    "/day-money": [
+      "GET"
+    ],
+    "/deliveries": [
+      "GET",
+      "POST"
+    ],
+    "/deliveries/available": [
+      "GET"
+    ],
+    "/deliveries/pending-gatepasses": [
+      "GET"
+    ],
+    "/deliveries/{delivery_id}": [
+      "GET"
+    ],
+    "/deliveries/{delivery_id}/activate": [
+      "POST"
+    ],
+    "/deliveries/{delivery_id}/balance": [
+      "GET"
+    ],
+    "/deliveries/{delivery_id}/cancel": [
+      "POST"
+    ],
+    "/deliveries/{delivery_id}/date": [
+      "PATCH"
+    ],
+    "/deliveries/{delivery_id}/items": [
+      "PATCH"
+    ],
+    "/dispatch": [
+      "GET",
+      "POST"
+    ],
+    "/dispatch/optimize": [
+      "POST"
+    ],
+    "/dispatch/{job_id}": [
+      "DELETE",
+      "GET",
+      "PATCH"
+    ],
+    "/disputes": [
+      "GET"
+    ],
+    "/disputes/{dispute_id}": [
+      "GET"
+    ],
+    "/disputes/{dispute_id}/resolve": [
+      "POST"
+    ],
+    "/events": [
+      "GET"
+    ],
+    "/export/bills": [
+      "GET"
+    ],
+    "/export/bills/xlsx": [
+      "GET"
+    ],
+    "/export/deliveries": [
+      "GET"
+    ],
+    "/export/deliveries/xlsx": [
+      "GET"
+    ],
+    "/export/gatepasses": [
+      "GET"
+    ],
+    "/export/gatepasses/xlsx": [
+      "GET"
+    ],
+    "/gatepasses": [
+      "GET",
+      "POST"
+    ],
+    "/gatepasses/reopen-legacy": [
+      "POST"
+    ],
+    "/gatepasses/{gate_pass_id}": [
+      "GET",
+      "PATCH"
+    ],
+    "/gatepasses/{gate_pass_id}/adjust": [
+      "POST"
+    ],
+    "/gatepasses/{gate_pass_id}/balance": [
+      "GET"
+    ],
+    "/gatepasses/{gate_pass_id}/catch-up-delivery": [
+      "POST"
+    ],
+    "/gatepasses/{gate_pass_id}/date": [
+      "PATCH"
+    ],
+    "/gatepasses/{gate_pass_id}/deliveries": [
+      "GET"
+    ],
+    "/gatepasses/{gate_pass_id}/mark-delivered": [
+      "POST"
+    ],
+    "/gatepasses/{gate_pass_id}/print-data": [
+      "GET"
+    ],
+    "/gatepasses/{gate_pass_id}/reopen": [
+      "POST"
+    ],
+    "/gatepasses/{gate_pass_id}/status": [
+      "PATCH"
+    ],
+    "/health": [
+      "GET"
+    ],
+    "/invoices": [
+      "GET",
+      "POST"
+    ],
+    "/invoices/{invoice_id}": [
+      "GET"
+    ],
+    "/invoices/{invoice_id}/cancel": [
+      "POST"
+    ],
+    "/invoices/{invoice_id}/payments": [
+      "GET",
+      "POST"
+    ],
+    "/linen/items/{doc_id}": [
+      "GET"
+    ],
+    "/linen/items/{doc_id}/scan": [
+      "POST"
+    ],
+    "/linens": [
+      "GET",
+      "POST"
+    ],
+    "/linens/bulk": [
+      "POST"
+    ],
+    "/linens/bulk-scan": [
+      "POST"
+    ],
+    "/linens/by-code/{linen_code}": [
+      "GET"
+    ],
+    "/linens/generate-tags": [
+      "POST"
+    ],
+    "/linens/handoffs": [
+      "GET"
+    ],
+    "/linens/live-clock": [
+      "GET"
+    ],
+    "/linens/missing-in-cycle": [
+      "GET"
+    ],
+    "/linens/stats/summary": [
+      "GET"
+    ],
+    "/linens/transitions": [
+      "GET"
+    ],
+    "/linens/verify/{linen_code}": [
+      "GET"
+    ],
+    "/linens/{doc_id}": [
+      "DELETE",
+      "GET",
+      "PATCH"
+    ],
+    "/linens/{doc_id}/events": [
+      "GET"
+    ],
+    "/linens/{doc_id}/scan": [
+      "POST"
+    ],
+    "/live": [
+      "GET"
+    ],
+    "/loyalty": [
+      "GET"
+    ],
+    "/loyalty/adjust": [
+      "POST"
+    ],
+    "/loyalty/{client_name}": [
+      "GET"
+    ],
+    "/monthly/sync-status/{year}/{month}": [
+      "GET"
+    ],
+    "/monthly/trigger-sync": [
+      "POST"
+    ],
+    "/monthly/trigger-sync-all": [
+      "POST"
+    ],
+    "/monthly/{kind}/{client_name}/{year}/{month}": [
+      "GET"
+    ],
+    "/monthly/{kind}/{client_name}/{year}/{month}/day/{day}/cancel": [
+      "PATCH"
+    ],
+    "/monthly/{kind}/{client_name}/{year}/{month}/day/{day}/confirm": [
+      "POST"
+    ],
+    "/monthly/{kind}/{client_name}/{year}/{month}/day/{day}/quantities": [
+      "PUT"
+    ],
+    "/monthly/{kind}/{client_name}/{year}/{month}/print-data": [
+      "GET"
+    ],
+    "/notifications/gatepass-pending": [
+      "GET"
+    ],
+    "/notifications/summary": [
+      "GET"
+    ],
+    "/reconciliation/issues": [
+      "GET"
+    ],
+    "/reports/billing": [
+      "GET"
+    ],
+    "/reports/client-wise": [
+      "GET"
+    ],
+    "/reports/gatepass-wise": [
+      "GET"
+    ],
+    "/reports/item-wise": [
+      "GET"
+    ],
+    "/reports/linen-categories": [
+      "GET"
+    ],
+    "/reports/linen-categories/mappings": [
+      "PUT"
+    ],
+    "/reports/linen-categories/mappings/{item_name}": [
+      "DELETE"
+    ],
+    "/reports/monthly-operations": [
+      "POST"
+    ],
+    "/returns": [
+      "GET",
+      "POST"
+    ],
+    "/returns/pending-resent": [
+      "GET"
+    ],
+    "/returns/stats/summary": [
+      "GET"
+    ],
+    "/returns/{return_id}": [
+      "GET",
+      "PATCH"
+    ],
+    "/returns/{return_id}/resent": [
+      "POST"
+    ],
+    "/shop-bills": [
+      "GET",
+      "POST"
+    ],
+    "/shop-bills/archived": [
+      "GET"
+    ],
+    "/shop-bills/attention-needed": [
+      "GET"
+    ],
+    "/shop-bills/audit-trail/{bill_id}": [
+      "GET"
+    ],
+    "/shop-bills/batch-create": [
+      "POST"
+    ],
+    "/shop-bills/bulk-delete": [
+      "POST"
+    ],
+    "/shop-bills/bulk-mark-paid": [
+      "POST"
+    ],
+    "/shop-bills/bulk-print-data": [
+      "POST"
+    ],
+    "/shop-bills/bulk-status": [
+      "POST"
+    ],
+    "/shop-bills/bulk-status-notes": [
+      "POST"
+    ],
+    "/shop-bills/by-number/{bill_number}": [
+      "GET"
+    ],
+    "/shop-bills/by-tag/{tag}": [
+      "GET"
+    ],
+    "/shop-bills/calculate-discount": [
+      "POST"
+    ],
+    "/shop-bills/calculate-tax": [
+      "POST"
+    ],
+    "/shop-bills/client-count/{client_name}": [
+      "GET"
+    ],
+    "/shop-bills/client-loyalty/{client_name}": [
+      "GET"
+    ],
+    "/shop-bills/clients/search": [
+      "GET"
+    ],
+    "/shop-bills/clients/{client_name}": [
+      "GET"
+    ],
+    "/shop-bills/clients/{client_name}/statement": [
+      "GET"
+    ],
+    "/shop-bills/count": [
+      "GET"
+    ],
+    "/shop-bills/dashboard/summary": [
+      "GET"
+    ],
+    "/shop-bills/diff": [
+      "POST"
+    ],
+    "/shop-bills/expire-old": [
+      "POST"
+    ],
+    "/shop-bills/expiring": [
+      "GET"
+    ],
+    "/shop-bills/export/csv": [
+      "GET"
+    ],
+    "/shop-bills/export/csv-by-ids": [
+      "POST"
+    ],
+    "/shop-bills/export/csv-selected": [
+      "POST"
+    ],
+    "/shop-bills/export/json": [
+      "GET"
+    ],
+    "/shop-bills/export/summary": [
+      "GET"
+    ],
+    "/shop-bills/from-quotation/{quotation_id}": [
+      "POST"
+    ],
+    "/shop-bills/fulltext-search": [
+      "POST"
+    ],
+    "/shop-bills/health": [
+      "GET"
+    ],
+    "/shop-bills/info": [
+      "GET"
+    ],
+    "/shop-bills/legacy": [
+      "GET",
+      "POST"
+    ],
+    "/shop-bills/legacy/{invoice_id}": [
+      "DELETE",
+      "GET",
+      "PUT"
+    ],
+    "/shop-bills/legacy/{invoice_id}/mark-paid": [
+      "POST"
+    ],
+    "/shop-bills/legacy/{invoice_id}/print-data": [
+      "GET"
+    ],
+    "/shop-bills/lookup": [
+      "GET"
+    ],
+    "/shop-bills/manual-bill": [
+      "POST"
+    ],
+    "/shop-bills/overdue": [
+      "GET"
+    ],
+    "/shop-bills/quick-bill": [
+      "POST"
+    ],
+    "/shop-bills/recent-activity": [
+      "GET"
+    ],
+    "/shop-bills/recurring/due": [
+      "GET"
+    ],
+    "/shop-bills/recurring/due-v2": [
+      "GET"
+    ],
+    "/shop-bills/reports/tax": [
+      "GET"
+    ],
+    "/shop-bills/schema": [
+      "GET"
+    ],
+    "/shop-bills/search": [
+      "POST"
+    ],
+    "/shop-bills/stats/avg-value": [
+      "GET"
+    ],
+    "/shop-bills/stats/by-client": [
+      "GET"
+    ],
+    "/shop-bills/stats/by-status": [
+      "GET"
+    ],
+    "/shop-bills/stats/client-turnaround": [
+      "GET"
+    ],
+    "/shop-bills/stats/collection-rate": [
+      "GET"
+    ],
+    "/shop-bills/stats/daily": [
+      "GET"
+    ],
+    "/shop-bills/stats/date-range": [
+      "GET"
+    ],
+    "/shop-bills/stats/monthly": [
+      "GET"
+    ],
+    "/shop-bills/stats/monthly-trends": [
+      "GET"
+    ],
+    "/shop-bills/stats/overview": [
+      "GET"
+    ],
+    "/shop-bills/stats/payment-methods": [
+      "GET"
+    ],
+    "/shop-bills/stats/payment-projection": [
+      "GET"
+    ],
+    "/shop-bills/stats/payment-summary": [
+      "GET"
+    ],
+    "/shop-bills/stats/revenue": [
+      "GET"
+    ],
+    "/shop-bills/stats/tag-summary": [
+      "GET"
+    ],
+    "/shop-bills/stats/top-items": [
+      "GET"
+    ],
+    "/shop-bills/stats/weekly": [
+      "GET"
+    ],
+    "/shop-bills/stats/yearly": [
+      "GET"
+    ],
+    "/shop-bills/tags": [
+      "GET"
+    ],
+    "/shop-bills/templates": [
+      "GET",
+      "POST"
+    ],
+    "/shop-bills/templates/{template_id}": [
+      "DELETE",
+      "GET",
+      "PATCH"
+    ],
+    "/shop-bills/templates/{template_id}/duplicate": [
+      "POST"
+    ],
+    "/shop-bills/templates/{template_id}/usage": [
+      "GET"
+    ],
+    "/shop-bills/this-month": [
+      "GET"
+    ],
+    "/shop-bills/this-week": [
+      "GET"
+    ],
+    "/shop-bills/today": [
+      "GET"
+    ],
+    "/shop-bills/{bill_id}": [
+      "DELETE",
+      "GET",
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/archive": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/attachments": [
+      "GET",
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/attachments/{index}": [
+      "DELETE"
+    ],
+    "/shop-bills/{bill_id}/cancel-recurring": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/credit-note": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/delivery-date": [
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/discount": [
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/duplicate": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/duplicate-options": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/item": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/item/{item_index}": [
+      "DELETE"
+    ],
+    "/shop-bills/{bill_id}/items/bulk-update": [
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/items/reorder": [
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/items/{item_index}": [
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/link-quotation": [
+      "DELETE",
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/lock": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/make-recurring": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/mark-delivered": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/merge-bills": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/notes": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/notes-category": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/notes-history": [
+      "GET"
+    ],
+    "/shop-bills/{bill_id}/payment-history": [
+      "GET"
+    ],
+    "/shop-bills/{bill_id}/print-data": [
+      "GET"
+    ],
+    "/shop-bills/{bill_id}/record-payment": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/refund": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/restore": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/split-bill": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/status": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/tag": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/tag/{tag}": [
+      "DELETE"
+    ],
+    "/shop-bills/{bill_id}/taxes": [
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/timeline": [
+      "GET"
+    ],
+    "/shop-bills/{bill_id}/transfer-client": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/transport-fee": [
+      "PATCH"
+    ],
+    "/shop-bills/{bill_id}/unlock": [
+      "POST"
+    ],
+    "/shop-bills/{bill_id}/versions": [
+      "GET"
+    ],
+    "/shop-bills/{bill_id}/void": [
+      "POST"
+    ],
+    "/today-sheet": [
+      "GET"
+    ],
+    "/today-sheet/commit": [
+      "POST"
+    ]
+  }
+}

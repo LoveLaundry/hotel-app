@@ -1,0 +1,276 @@
+{
+  "service": "user-service",
+  "source": "FastAPI app.openapi() from src (placeholder env, no database connection)",
+  "routes": {
+    "/": [
+      "GET"
+    ],
+    "/admin/database/status": [
+      "GET"
+    ],
+    "/admin/database/sync-local": [
+      "POST"
+    ],
+    "/admin/database/sync-logs": [
+      "GET"
+    ],
+    "/admin/database/sync-secondary": [
+      "POST"
+    ],
+    "/admin/route-access": [
+      "GET",
+      "PUT"
+    ],
+    "/auth/bootstrap": [
+      "POST"
+    ],
+    "/auth/laundry": [
+      "POST"
+    ],
+    "/auth/login": [
+      "POST"
+    ],
+    "/auth/logout": [
+      "POST"
+    ],
+    "/auth/refresh": [
+      "POST"
+    ],
+    "/auth/status": [
+      "GET"
+    ],
+    "/auth/switch-hotel": [
+      "POST"
+    ],
+    "/auth/switch-laundry": [
+      "POST"
+    ],
+    "/auth/switch-shop": [
+      "POST"
+    ],
+    "/client/auth/laundries": [
+      "GET"
+    ],
+    "/client/auth/login": [
+      "POST"
+    ],
+    "/client/auth/logout": [
+      "POST"
+    ],
+    "/client/auth/refresh": [
+      "POST"
+    ],
+    "/client/auth/status": [
+      "GET"
+    ],
+    "/client/auth/switch": [
+      "POST"
+    ],
+    "/client/staff": [
+      "GET",
+      "POST"
+    ],
+    "/clients": [
+      "GET",
+      "POST"
+    ],
+    "/clients/{client_id}/status": [
+      "PATCH"
+    ],
+    "/cron/sync-drain": [
+      "GET"
+    ],
+    "/health": [
+      "GET"
+    ],
+    "/hotels": [
+      "GET",
+      "POST"
+    ],
+    "/hotels/available": [
+      "GET"
+    ],
+    "/hotels/{hotel_id}": [
+      "GET",
+      "PUT"
+    ],
+    "/hotels/{hotel_id}/admins": [
+      "POST"
+    ],
+    "/hotels/{hotel_id}/enter": [
+      "POST"
+    ],
+    "/hotels/{hotel_id}/members": [
+      "GET",
+      "POST"
+    ],
+    "/hotels/{hotel_id}/members/{auth_id}": [
+      "DELETE"
+    ],
+    "/hotels/{hotel_id}/status": [
+      "POST"
+    ],
+    "/laundries": [
+      "GET",
+      "POST"
+    ],
+    "/laundries/{laundry_id}": [
+      "GET",
+      "PUT"
+    ],
+    "/laundries/{laundry_id}/enter": [
+      "POST"
+    ],
+    "/laundries/{laundry_id}/members": [
+      "GET",
+      "POST"
+    ],
+    "/laundries/{laundry_id}/members/{auth_id}": [
+      "DELETE"
+    ],
+    "/laundries/{laundry_id}/status": [
+      "POST"
+    ],
+    "/live": [
+      "GET"
+    ],
+    "/platform-admin/_diagnostics": [
+      "GET"
+    ],
+    "/platform-admin/audit": [
+      "GET"
+    ],
+    "/platform-admin/connections": [
+      "GET"
+    ],
+    "/platform-admin/databases/{db_id}/entities": [
+      "GET"
+    ],
+    "/platform-admin/databases/{db_id}/entities/{name}": [
+      "GET"
+    ],
+    "/platform-admin/databases/{db_id}/entities/{name}/counts-by-tenant": [
+      "GET"
+    ],
+    "/platform-admin/databases/{db_id}/entities/{name}/rows": [
+      "GET"
+    ],
+    "/platform-admin/databases/{db_id}/graph": [
+      "GET"
+    ],
+    "/platform-admin/databases/{db_id}/relationships": [
+      "GET"
+    ],
+    "/platform-admin/events": [
+      "GET"
+    ],
+    "/platform-admin/mfa/disable": [
+      "POST"
+    ],
+    "/platform-admin/mfa/recover": [
+      "POST"
+    ],
+    "/platform-admin/mfa/setup": [
+      "POST"
+    ],
+    "/platform-admin/mfa/setup/verify": [
+      "POST"
+    ],
+    "/platform-admin/mfa/status": [
+      "GET"
+    ],
+    "/platform-admin/mfa/verify": [
+      "POST"
+    ],
+    "/platform-admin/migrations": [
+      "GET"
+    ],
+    "/platform-admin/sync": [
+      "GET"
+    ],
+    "/platform-admin/tenants": [
+      "GET"
+    ],
+    "/platform/hierarchy": [
+      "GET"
+    ],
+    "/shops": [
+      "GET",
+      "POST"
+    ],
+    "/shops/{shop_id}": [
+      "GET",
+      "PUT"
+    ],
+    "/shops/{shop_id}/admins": [
+      "POST"
+    ],
+    "/shops/{shop_id}/enter": [
+      "POST"
+    ],
+    "/shops/{shop_id}/members": [
+      "GET",
+      "POST"
+    ],
+    "/shops/{shop_id}/members/{auth_id}": [
+      "DELETE"
+    ],
+    "/shops/{shop_id}/status": [
+      "POST"
+    ],
+    "/users": [
+      "GET",
+      "POST"
+    ],
+    "/users/auth/{auth_id}": [
+      "GET"
+    ],
+    "/users/count": [
+      "GET"
+    ],
+    "/users/email/{email}": [
+      "GET"
+    ],
+    "/users/employee/{employee_id}": [
+      "GET"
+    ],
+    "/users/{user_id}": [
+      "DELETE",
+      "GET",
+      "PUT"
+    ],
+    "/users/{user_id}/hotels": [
+      "GET",
+      "POST"
+    ],
+    "/users/{user_id}/hotels/{hotel_id}": [
+      "DELETE",
+      "PATCH"
+    ],
+    "/users/{user_id}/laundries": [
+      "GET",
+      "POST"
+    ],
+    "/users/{user_id}/laundries/{laundry_id}": [
+      "DELETE",
+      "PATCH"
+    ],
+    "/users/{user_id}/password": [
+      "PATCH"
+    ],
+    "/users/{user_id}/profile": [
+      "PATCH"
+    ],
+    "/users/{user_id}/shops": [
+      "GET",
+      "POST"
+    ],
+    "/users/{user_id}/shops/{shop_id}": [
+      "DELETE",
+      "PATCH"
+    ],
+    "/users/{user_id}/status": [
+      "PATCH"
+    ]
+  }
+}
