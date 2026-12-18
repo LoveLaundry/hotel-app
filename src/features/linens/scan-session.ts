@@ -76,10 +76,14 @@ export interface ScanRecordResult {
 
 export interface ScanCounts {
   total: number
+  /** Lookups still in flight. */
   checking: number
   ready: number
+  /** Rows being written by the current submit. */
+  saving: number
   saved: number
   failed: number
+  /** Terminal rows that need attention: unreadable, not found or lookup error. */
   skipped: number
 }
 
@@ -179,16 +183,36 @@ export function scanCounts(session: ScanSessionState): ScanCounts {
     total: session.entries.length,
     checking: 0,
     ready: 0,
+    saving: 0,
     saved: 0,
     failed: 0,
     skipped: 0,
   }
   for (const entry of session.entries) {
-    if (entry.state === 'checking') counts.checking += 1
-    else if (entry.state === 'ready') counts.ready += 1
-    else if (entry.state === 'saved') counts.saved += 1
-    else if (entry.state === 'failed') counts.failed += 1
-    else counts.skipped += 1
+    switch (entry.state) {
+      // In-flight rows are not attention: they are simply not finished yet.
+      case 'checking':
+        counts.checking += 1
+        break
+      case 'saving':
+        counts.saving += 1
+        break
+      case 'ready':
+        counts.ready += 1
+        break
+      case 'saved':
+        counts.saved += 1
+        break
+      case 'failed':
+        counts.failed += 1
+        break
+      // Terminal problem rows stay in skipped so they remain attention.
+      case 'unreadable':
+      case 'not_found':
+      case 'error':
+        counts.skipped += 1
+        break
+    }
   }
   return counts
 }

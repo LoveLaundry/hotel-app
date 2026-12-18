@@ -33,6 +33,7 @@ test('creates a session with the selected mode and no entries', () => {
     total: 0,
     checking: 0,
     ready: 0,
+    saving: 0,
     saved: 0,
     failed: 0,
     skipped: 0,
@@ -90,6 +91,7 @@ test('counts each lifecycle state and ready/failed submissions', () => {
     total: 4,
     checking: 0,
     ready: 1,
+    saving: 0,
     saved: 1,
     failed: 1,
     skipped: 1,
@@ -107,6 +109,43 @@ test('cannot submit while a lookup is still checking', () => {
 
   assert.equal(scanCounts(state).checking, 1)
   assert.equal(canSubmit(state), false)
+})
+
+test('a batch mid-save reports no attention for saving or checking rows', () => {
+  let state = session()
+  state = recordScan(state, FIRST, 1100).session
+  state = recordScan(state, SECOND, 1101).session
+  state = updateScanEntry(state, FIRST, { state: 'saving' })
+  // SECOND is still checking its lookup.
+
+  const counts = scanCounts(state)
+  assert.equal(counts.saving, 1)
+  assert.equal(counts.checking, 1)
+  assert.equal(counts.failed, 0)
+  assert.equal(counts.skipped, 0)
+  assert.equal(counts.failed + counts.skipped, 0)
+})
+
+test('a finished batch with one failed row reports one attention', () => {
+  let state = session()
+  state = recordScan(state, FIRST, 1110).session
+  state = recordScan(state, SECOND, 1111).session
+  state = updateScanEntry(state, FIRST, { state: 'saved' })
+  state = updateScanEntry(state, SECOND, { state: 'failed', message: 'Server error' })
+
+  const counts = scanCounts(state)
+  assert.equal(counts.saving, 0)
+  assert.equal(counts.failed, 1)
+  assert.equal(counts.failed + counts.skipped, 1)
+})
+
+test('an unreadable row still needs attention', () => {
+  let state = session()
+  state = recordScan(state, 'Cafe WiFi guest network', 1120).session
+
+  const counts = scanCounts(state)
+  assert.equal(counts.skipped, 1)
+  assert.equal(counts.failed + counts.skipped, 1)
 })
 
 test('removes a queued entry', () => {
