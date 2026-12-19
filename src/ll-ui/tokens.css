@@ -61,15 +61,15 @@
   --font-mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', ui-monospace,
     SFMono-Regular, Menlo, Consolas, monospace;
 
-  --text-micro: 10px;
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-base: 13px;
-  --text-md: 14px;
-  --text-lg: 15px;
-  --text-xl: 16px;
-  --text-2xl: 20px;
-  --text-3xl: 26px;
+  --text-micro: 0.625rem;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-base: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 0.9375rem;
+  --text-xl: 1rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.625rem;
 
   /* ── 4. Primary identity — black ─────────────────────────────────── */
   --brand: var(--ll-blue);
@@ -170,7 +170,7 @@
   --red-500: var(--ll-red);
   --red-600: var(--ll-red);
   --red-700: color-mix(in srgb, var(--ll-red) 72%, var(--ll-black));
-  --body-font-size: 14px;
+  --body-font-size: 0.875rem;
   --body-font-zoom: 1;
 }
 
@@ -659,6 +659,11 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+html[data-text-scale='large'],
+html[data-text-size='large'] {
+  font-size: 112.5%;
 }
 
 /* LL_THEMES_START — generated theme presets */
