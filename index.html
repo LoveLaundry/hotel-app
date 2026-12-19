@@ -2,13 +2,17 @@
 <html lang="en">
   <head>
     <script>(function(){try{
-var ids=['light','dark','light-crimson','dark-crimson','light-ember','dark-ember','light-amber','dark-amber','light-gold','dark-gold','light-lime','dark-lime','light-emerald','dark-emerald','light-forest','dark-forest','light-teal','dark-teal','light-rose','dark-rose'];
-var t=localStorage.getItem('lovelaundry-theme');
+var ids=['light','dark','light-crimson','dark-crimson','light-emerald','dark-emerald','light-navy','dark-navy'];
+var aliases={'light-ember':'light-crimson','dark-ember':'dark-crimson','light-amber':'light-crimson','dark-amber':'dark-crimson','light-gold':'light-crimson','dark-gold':'dark-crimson','light-lime':'light-emerald','dark-lime':'dark-emerald','light-forest':'light-emerald','dark-forest':'dark-emerald','light-teal':'light-navy','dark-teal':'dark-navy','light-rose':'light-crimson','dark-rose':'dark-crimson'};
+var stored=localStorage.getItem('lovelaundry-theme');
+var migrated=Object.prototype.hasOwnProperty.call(aliases,stored)?aliases[stored]:null;
+var t=migrated||stored;
+if(migrated){try{localStorage.setItem('lovelaundry-theme',t)}catch(e){}}
 if(ids.indexOf(t)<0){
   var legacy=localStorage.getItem('theme-preset');
   if(legacy==='dark'||legacy==='nightblue'||legacy==='contrast-dark'){t='dark';}
   else if(legacy==='light'||legacy==='contrast'||legacy==='ocean'||legacy==='forest'||legacy==='sepia'||legacy==='slate'){t='light';}
-  else{t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}
+  else{t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark-crimson':'light-crimson';}
 }
 var mode=t.indexOf('dark')===0?'dark':'light';
 var r=document.documentElement;

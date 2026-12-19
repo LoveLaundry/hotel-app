@@ -9,9 +9,9 @@ import {
 } from 'react';
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   LOVE LAUNDRY — UNIFIED THEME KIT / NO-BLUE
+   LOVE LAUNDRY — UNIFIED THEME KIT / APPROVED FAMILIES
    ───────────────────────────────────────────────────────────────────────────
-   20 selectable themes. Each preset pins a surface and an accent; body
+   Eight selectable themes. Each preset pins a surface and an accent; body
    text is always the opposite pole of that surface, and accent controls carry
    a computed on-accent colour. WCAG AA (>= 4.5:1) is verified by the generator.
    Preference persists in localStorage and is applied to <html data-theme>
@@ -31,22 +31,10 @@ export const THEMES: readonly ThemeOption[] = [
   { id: 'dark', label: 'Graphite Dark', mode: 'dark', swatch: '#E4E4E7', background: '#0B0B0C' },
   { id: 'light-crimson', label: 'Crimson Light', mode: 'light', swatch: '#BE123C', background: '#F5F5F4' },
   { id: 'dark-crimson', label: 'Crimson Dark', mode: 'dark', swatch: '#FB7185', background: '#0B0B0C' },
-  { id: 'light-ember', label: 'Ember Light', mode: 'light', swatch: '#C2410C', background: '#F5F5F4' },
-  { id: 'dark-ember', label: 'Ember Dark', mode: 'dark', swatch: '#FB923C', background: '#0B0B0C' },
-  { id: 'light-amber', label: 'Amber Light', mode: 'light', swatch: '#A16207', background: '#F5F5F4' },
-  { id: 'dark-amber', label: 'Amber Dark', mode: 'dark', swatch: '#FBBF24', background: '#0B0B0C' },
-  { id: 'light-gold', label: 'Gold Light', mode: 'light', swatch: '#854D0E', background: '#F5F5F4' },
-  { id: 'dark-gold', label: 'Gold Dark', mode: 'dark', swatch: '#FCD34D', background: '#0B0B0C' },
-  { id: 'light-lime', label: 'Lime Light', mode: 'light', swatch: '#4D7C0F', background: '#F5F5F4' },
-  { id: 'dark-lime', label: 'Lime Dark', mode: 'dark', swatch: '#A3E635', background: '#0B0B0C' },
   { id: 'light-emerald', label: 'Emerald Light', mode: 'light', swatch: '#047857', background: '#F5F5F4' },
   { id: 'dark-emerald', label: 'Emerald Dark', mode: 'dark', swatch: '#34D399', background: '#0B0B0C' },
-  { id: 'light-forest', label: 'Forest Light', mode: 'light', swatch: '#166534', background: '#F5F5F4' },
-  { id: 'dark-forest', label: 'Forest Dark', mode: 'dark', swatch: '#4ADE80', background: '#0B0B0C' },
-  { id: 'light-teal', label: 'Teal Light', mode: 'light', swatch: '#0F766E', background: '#F5F5F4' },
-  { id: 'dark-teal', label: 'Teal Dark', mode: 'dark', swatch: '#2DD4BF', background: '#0B0B0C' },
-  { id: 'light-rose', label: 'Rose Light', mode: 'light', swatch: '#BE185D', background: '#F5F5F4' },
-  { id: 'dark-rose', label: 'Rose Dark', mode: 'dark', swatch: '#F472B6', background: '#0B0B0C' },
+  { id: 'light-navy', label: 'Navy Light', mode: 'light', swatch: '#1E3A8A', background: '#F5F5F4' },
+  { id: 'dark-navy', label: 'Navy Dark', mode: 'dark', swatch: '#93C5FD', background: '#0B0B0C' },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]['id'];
@@ -57,12 +45,38 @@ const LEGACY_KEY = 'theme-preset';
 const DARK_LEGACY = ['dark', 'nightblue', 'contrast-dark'];
 const IDS: readonly string[] = THEMES.map(t => t.id);
 const BY_ID = new Map(THEMES.map(t => [t.id, t] as const));
+const RETIRED_THEME_IDS: Record<string, ThemeId> = {
+  'light-ember': 'light-crimson',
+  'dark-ember': 'dark-crimson',
+  'light-amber': 'light-crimson',
+  'dark-amber': 'dark-crimson',
+  'light-gold': 'light-crimson',
+  'dark-gold': 'dark-crimson',
+  'light-lime': 'light-emerald',
+  'dark-lime': 'dark-emerald',
+  'light-forest': 'light-emerald',
+  'dark-forest': 'dark-emerald',
+  'light-teal': 'light-navy',
+  'dark-teal': 'dark-navy',
+  'light-rose': 'light-crimson',
+  'dark-rose': 'dark-crimson',
+};
+
+function resolveThemeId(id: string | null): ThemeId | null {
+  if (!id) return null;
+  return BY_ID.get(id)?.id
+    ?? (Object.prototype.hasOwnProperty.call(RETIRED_THEME_IDS, id) ? RETIRED_THEME_IDS[id] : null);
+}
 
 /** Inline this in <head> before stylesheets to eliminate theme flash. */
 export const THEME_INIT_SCRIPT = `(function(){try{
-var ids=['light-crimson','dark-crimson','light','dark','light-ember','dark-ember','light-amber','dark-amber','light-gold','dark-gold','light-lime','dark-lime','light-emerald','dark-emerald','light-forest','dark-forest','light-teal','dark-teal','light-rose','dark-rose'];
-var t=localStorage.getItem('${THEME_STORAGE_KEY}');
-if(!t || ids.indexOf(t)<0 || t==='light' || t==='dark'){
+var ids=['light','dark','light-crimson','dark-crimson','light-emerald','dark-emerald','light-navy','dark-navy'];
+var aliases={'light-ember':'light-crimson','dark-ember':'dark-crimson','light-amber':'light-crimson','dark-amber':'dark-crimson','light-gold':'light-crimson','dark-gold':'dark-crimson','light-lime':'light-emerald','dark-lime':'dark-emerald','light-forest':'light-emerald','dark-forest':'dark-emerald','light-teal':'light-navy','dark-teal':'dark-navy','light-rose':'light-crimson','dark-rose':'dark-crimson'};
+var stored=localStorage.getItem('${THEME_STORAGE_KEY}');
+var migrated=Object.prototype.hasOwnProperty.call(aliases,stored)?aliases[stored]:null;
+var t=migrated||stored;
+if(migrated){try{localStorage.setItem('${THEME_STORAGE_KEY}',t)}catch(e){}}
+if(!t || ids.indexOf(t)<0){
   var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   t = isDark ? 'dark-crimson' : 'light-crimson';
 }
@@ -83,9 +97,19 @@ function systemTheme(): ThemeId {
 function readTheme(): ThemeId {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored && IDS.indexOf(stored) >= 0 && stored !== 'light' && stored !== 'dark') return stored as ThemeId;
+    const resolved = resolveThemeId(stored);
+    if (resolved) {
+      if (stored !== resolved) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, resolved);
+        } catch { /* ignore */ }
+      }
+      return resolved;
+    }
     const legacy = localStorage.getItem(LEGACY_KEY);
     if (legacy) {
+      const legacyTheme = resolveThemeId(legacy);
+      if (legacyTheme) return legacyTheme;
       if (DARK_LEGACY.indexOf(legacy) >= 0) return 'dark-crimson';
     }
   } catch {
@@ -140,12 +164,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
     if (!media) return;
     const onChange = (event: MediaQueryListEvent) => {
-      let stored: string | null = null;
+      let shouldFollowSystem = false;
       try {
-        stored = localStorage.getItem(THEME_STORAGE_KEY);
-        if (!stored || IDS.indexOf(stored) < 0) stored = localStorage.getItem(LEGACY_KEY);
-      } catch { /* ignore */ }
-      if (!stored || IDS.indexOf(stored) < 0) setThemeState(event.matches ? 'dark' : 'light');
+        let stored = localStorage.getItem(THEME_STORAGE_KEY);
+        if (!resolveThemeId(stored)) stored = localStorage.getItem(LEGACY_KEY);
+        shouldFollowSystem = !resolveThemeId(stored) && DARK_LEGACY.indexOf(stored ?? '') < 0;
+      } catch { shouldFollowSystem = true; }
+      if (shouldFollowSystem) {
+        setThemeState(event.matches ? 'dark-crimson' : 'light-crimson');
+      }
     };
     media.addEventListener?.('change', onChange);
     return () => media.removeEventListener?.('change', onChange);

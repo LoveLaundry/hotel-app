@@ -54,19 +54,36 @@ function hue(hex) {
   return value < 0 ? value + 360 : value
 }
 
-test('theme kit ships 20 blue-free presets', () => {
-  assert.equal(themeIds.length, 20)
-  assert.equal(new Set(themeIds).size, 20)
-  assert.equal(swatches.length, 20)
-  const blueFree = swatches.filter(({ swatch }) => {
+test('theme kit ships eight presets from the approved color families', () => {
+  const expectedIds = [
+    'light', 'dark',
+    'light-crimson', 'dark-crimson',
+    'light-emerald', 'dark-emerald',
+    'light-navy', 'dark-navy',
+  ]
+  assert.deepEqual([...themeIds].sort(), [...expectedIds].sort())
+  assert.equal(new Set(themeIds).size, 8)
+  assert.equal(swatches.length, 8)
+
+  for (const { id, swatch } of swatches) {
+    const family = id === 'light' || id === 'dark' ? 'graphite' : id.split('-').slice(1).join('-')
     const angle = hue(swatch)
-    return angle < 185 || angle > 265
-  })
-  assert.equal(blueFree.length, 20, 'every shipped swatch must be outside the blue range')
+    if (family === 'graphite') {
+      const channels = toRgb(swatch)
+      assert.ok(Math.max(...channels) - Math.min(...channels) <= 0.02, `${id}: graphite must remain neutral`)
+    } else if (family === 'crimson') {
+      assert.ok(angle >= 330 || angle <= 15, `${id}: expected crimson hue, got ${angle}`)
+    } else if (family === 'emerald') {
+      assert.ok(angle >= 130 && angle <= 175, `${id}: expected emerald hue, got ${angle}`)
+    } else {
+      assert.equal(family, 'navy', `${id}: unexpected theme family`)
+      assert.ok(angle >= 200 && angle <= 260, `${id}: expected navy hue, got ${angle}`)
+    }
+  }
 })
 
 test('active navigation contrast is at least 4.5:1 in every theme', () => {
-  assert.equal(blocks.length, 20)
+  assert.equal(blocks.length, 8)
   assert.deepEqual([...blocks.map((block) => block[1])].sort(), [...themeIds].sort())
 
   let minimum = Infinity
